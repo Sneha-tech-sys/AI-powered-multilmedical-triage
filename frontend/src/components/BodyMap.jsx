@@ -202,9 +202,9 @@ export default function BodyMap() {
           )}
         </div>
 
-        <div className="relative w-full max-w-[300px] aspect-[2/3] rounded-2xl overflow-hidden bg-white">
+        <div className="relative w-full max-w-[300px] aspect-[2/3]">
           <img
-            src="/images/human-body.jpg"
+            src="/images/human-body.png"
             alt="Interactive human body anatomy"
             className="w-full h-full object-contain select-none pointer-events-none"
           />
