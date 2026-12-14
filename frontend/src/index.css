@@ -71,3 +71,37 @@
   transform-origin: center;
   animation: aiBlink 4.2s ease-in-out infinite;
 }
+
+@keyframes bodyPartPulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 6px rgba(225, 29, 108, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 14px rgba(225, 29, 108, 0.7));
+  }
+}
+
+@keyframes bodyScanRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.body-part-active {
+  animation: bodyPartPulse 1.5s ease-in-out infinite;
+}
+
+.body-scan-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bodyScanRing 1.8s ease-out infinite;
+}
