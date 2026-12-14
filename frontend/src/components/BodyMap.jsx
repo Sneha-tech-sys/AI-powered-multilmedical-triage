@@ -9,48 +9,48 @@ const BODY_PARTS = [
     name: "Head",
     conditions: "Migraine, Tension headache, Sinusitis",
     prompt: "I have pain in my head",
-    tooltipPos: { top: "4%", left: "62%" },
-    center: { x: 160, y: 55 },
+    tooltipPos: { top: "4%", left: "60%" },
+    center: { x: 200, y: 68 },
   },
   {
     id: "eyes",
     name: "Eyes",
     conditions: "Eye strain, Conjunctivitis, Blurred vision",
     prompt: "I have discomfort in my eyes",
-    tooltipPos: { top: "10%", left: "62%" },
-    center: { x: 160, y: 53 },
+    tooltipPos: { top: "11%", left: "60%" },
+    center: { x: 200, y: 84 },
   },
   {
     id: "throat",
     name: "Throat / Neck",
     conditions: "Tonsillitis, Sore throat, Pharyngitis",
     prompt: "I have pain in my throat",
-    tooltipPos: { top: "17%", left: "62%" },
-    center: { x: 160, y: 99 },
+    tooltipPos: { top: "18%", left: "60%" },
+    center: { x: 200, y: 128 },
   },
   {
     id: "chest",
     name: "Chest",
     conditions: "Asthma, Bronchitis, Chest pain",
     prompt: "I have pain in my chest",
-    tooltipPos: { top: "26%", left: "64%" },
-    center: { x: 160, y: 145 },
+    tooltipPos: { top: "26%", left: "62%" },
+    center: { x: 200, y: 184 },
   },
   {
     id: "heart",
     name: "Heart",
     conditions: "Hypertension, Arrhythmia, Angina",
     prompt: "I am experiencing chest tightness or heart palpitations",
-    tooltipPos: { top: "29%", left: "64%" },
-    center: { x: 174, y: 142 },
+    tooltipPos: { top: "29%", left: "62%" },
+    center: { x: 218, y: 190 },
   },
   {
     id: "stomach",
     name: "Stomach / Abdomen",
     conditions: "Gastritis, Acid reflux, Abdominal pain",
     prompt: "I have pain in my stomach",
-    tooltipPos: { top: "41%", left: "64%" },
-    center: { x: 160, y: 222 },
+    tooltipPos: { top: "41%", left: "62%" },
+    center: { x: 200, y: 262 },
   },
   {
     id: "back",
@@ -58,23 +58,23 @@ const BODY_PARTS = [
     conditions: "Lumbar strain, Herniated disc, Posture pain",
     prompt: "I have pain in my back",
     tooltipPos: { top: "36%", left: "4%" },
-    center: { x: 50, y: 161 },
+    center: { x: 56, y: 218 },
   },
   {
     id: "right_arm",
     name: "Right Arm",
     conditions: "Shoulder strain, Tendinitis, Carpal tunnel",
     prompt: "I have pain in my right arm",
-    tooltipPos: { top: "33%", left: "4%" },
-    center: { x: 96, y: 180 },
+    tooltipPos: { top: "34%", left: "4%" },
+    center: { x: 132, y: 238 },
   },
   {
     id: "left_arm",
     name: "Left Arm",
     conditions: "Muscle strain, Joint pain, Nerve tingling",
     prompt: "I have pain in my left arm",
-    tooltipPos: { top: "33%", left: "64%" },
-    center: { x: 224, y: 180 },
+    tooltipPos: { top: "34%", left: "62%" },
+    center: { x: 268, y: 238 },
   },
   {
     id: "right_leg",
@@ -82,15 +82,15 @@ const BODY_PARTS = [
     conditions: "Knee arthritis, Ligament sprain, Muscle cramp",
     prompt: "I have pain in my right leg",
     tooltipPos: { top: "66%", left: "6%" },
-    center: { x: 138, y: 350 },
+    center: { x: 172, y: 425 },
   },
   {
     id: "left_leg",
     name: "Left Leg",
     conditions: "Sciatica, Joint stiffness, Varicose veins",
     prompt: "I have pain in my left leg",
-    tooltipPos: { top: "66%", left: "62%" },
-    center: { x: 182, y: 350 },
+    tooltipPos: { top: "66%", left: "60%" },
+    center: { x: 228, y: 425 },
   },
 ];
 
@@ -120,7 +120,6 @@ export default function BodyMap() {
 
   const regionProps = (partId) => {
     const isActive = activeId === partId;
-    const isDimmed = Boolean(activeId) && !isActive;
     const part = PART_MAP[partId];
     return {
       role: "button",
@@ -137,13 +136,9 @@ export default function BodyMap() {
       className: `cursor-pointer outline-none transition-all duration-200 ${
         isActive ? "body-part-active" : ""
       }`,
-      style: {
-        opacity: isDimmed ? 0.45 : 1,
-        transition: "all 220ms ease",
-      },
-      stroke: isActive ? "#BE185D" : "#64748B",
-      strokeWidth: isActive ? 2.6 : 1.5,
-      fill: isActive ? "url(#roseActiveGrad)" : "#FFFFFF",
+      stroke: isActive ? "#E11D6C" : "transparent",
+      strokeWidth: isActive ? 2.5 : 0,
+      fill: isActive ? "rgba(225, 29, 108, 0.28)" : "rgba(225, 29, 108, 0.01)",
     };
   };
 
@@ -173,13 +168,13 @@ export default function BodyMap() {
           </div>
         ) : (
           <span className="text-[11px] text-slate-400">
-            Hover over the anatomy figure to highlight a body part
+            Hover over the human body to highlight a region
           </span>
         )}
       </div>
 
-      {/* Relative SVG Container + Smooth 200ms Tooltip */}
-      <div className="relative flex justify-center items-center py-2">
+      {/* Real Human Image + Aligned Interactive SVG Overlay */}
+      <div className="relative flex justify-center items-center py-1">
         {/* Tooltip */}
         <div
           role="tooltip"
@@ -207,135 +202,142 @@ export default function BodyMap() {
           )}
         </div>
 
-        <svg
-          viewBox="0 0 320 470"
-          className="w-full max-w-[300px] h-auto select-none"
-          aria-label="Interactive front-facing human body illustration"
-        >
-          <defs>
-            <linearGradient id="roseActiveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FCE7F3" />
-              <stop offset="100%" stopColor="#F9A8D4" />
-            </linearGradient>
-            <radialGradient id="bodyAuraGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FFF5F8" />
-              <stop offset="100%" stopColor="#FFFFFF" />
-            </radialGradient>
-          </defs>
-
-          {/* Subtle rose medical backdrop */}
-          <circle
-            cx="160"
-            cy="235"
-            r="146"
-            fill="url(#bodyAuraGrad)"
-            stroke="#FCE7F3"
-            strokeWidth="1.5"
+        <div className="relative w-full max-w-[300px] aspect-[2/3] rounded-2xl overflow-hidden bg-white">
+          <img
+            src="/images/human-body.jpg"
+            alt="Interactive human body anatomy"
+            className="w-full h-full object-contain select-none pointer-events-none"
           />
 
-          {/* Back / Spine Callout Region */}
-          <g {...regionProps("back")}>
-            <rect x="24" y="132" width="52" height="58" rx="10" />
-            <line x1="76" y1="161" x2="112" y2="161" strokeDasharray="3 3" strokeWidth="1.4" />
-            <path d="M50 143 v36 M43 150 h14 M43 161 h14 M43 172 h14" fill="none" strokeWidth="1.4" />
-            <text
-              x="50"
-              y="204"
-              textAnchor="middle"
-              fill={activeId === "back" ? "#E11D6C" : "#64748B"}
-              stroke="none"
-              fontSize="10"
-              fontWeight="600"
-            >
-              Back / Spine
-            </text>
-          </g>
+          <svg
+            viewBox="0 0 400 600"
+            className="absolute inset-0 w-full h-full select-none"
+            aria-label="Interactive human body hotspots"
+          >
+            {/* Back / Spine Dorsal Callout */}
+            <g {...regionProps("back")}>
+              <rect
+                x="24"
+                y="186"
+                width="64"
+                height="64"
+                rx="12"
+                fill={activeId === "back" ? "rgba(225, 29, 108, 0.22)" : "#FFF5F8"}
+                stroke={activeId === "back" ? "#E11D6C" : "#FBCFE8"}
+                strokeWidth={activeId === "back" ? 2.4 : 1.3}
+              />
+              <line
+                x1="88"
+                y1="218"
+                x2="152"
+                y2="218"
+                stroke="#E11D6C"
+                strokeDasharray="3 3"
+                strokeWidth="1.3"
+                opacity="0.7"
+              />
+              <path
+                d="M56 196 v44 M49 205 h14 M49 218 h14 M49 231 h14"
+                fill="none"
+                stroke="#E11D6C"
+                strokeWidth="1.6"
+              />
+              <text
+                x="56"
+                y="264"
+                textAnchor="middle"
+                fill={activeId === "back" ? "#E11D6C" : "#64748B"}
+                stroke="none"
+                fontSize="11"
+                fontWeight="600"
+              >
+                Back / Spine
+              </text>
+            </g>
 
-          {/* Head */}
-          <path
-            d="M160 20 C140 20, 128 36, 128 56 C128 76, 141 90, 160 90 C179 90, 192 76, 192 56 C192 36, 180 20, 160 20 Z"
-            {...regionProps("head")}
-          />
+            {/* Head */}
+            <ellipse cx="200" cy="80" rx="28" ry="34" {...regionProps("head")} />
 
-          {/* Eyes */}
-          <g {...regionProps("eyes")}>
-            <ellipse cx="147" cy="53" rx="7" ry="4.2" />
-            <ellipse cx="173" cy="53" rx="7" ry="4.2" />
-            <circle cx="147" cy="53" r="1.8" fill={activeId === "eyes" ? "#E11D6C" : "#475569"} stroke="none" />
-            <circle cx="173" cy="53" r="1.8" fill={activeId === "eyes" ? "#E11D6C" : "#475569"} stroke="none" />
-          </g>
+            {/* Eyes */}
+            <rect x="176" y="74" width="48" height="18" rx="9" {...regionProps("eyes")} />
 
-          {/* Throat / Neck */}
-          <path
-            d="M147 89 L147 109 L173 109 L173 89 Q160 94 147 89 Z"
-            {...regionProps("throat")}
-          />
+            {/* Throat / Neck */}
+            <rect x="180" y="114" width="40" height="32" rx="10" {...regionProps("throat")} />
 
-          {/* Right Arm (Viewer's Left) */}
-          <path
-            d="M114 114 C100 116, 94 128, 90 152 L82 214 C80 226, 84 242, 91 245 C98 247, 102 234, 104 220 L113 158 L116 128 Z"
-            {...regionProps("right_arm")}
-          />
-
-          {/* Left Arm (Viewer's Right) */}
-          <path
-            d="M206 114 C220 116, 226 128, 230 152 L238 214 C240 226, 236 242, 229 245 C222 247, 218 234, 216 220 L207 158 L204 128 Z"
-            {...regionProps("left_arm")}
-          />
-
-          {/* Chest (Upper Torso) */}
-          <path
-            d="M147 109 L116 114 L114 186 L206 186 L204 114 L173 109 Z"
-            {...regionProps("chest")}
-          />
-
-          {/* Heart */}
-          <path
-            d="M174 134 C170 128, 161 130, 161 138 C161 146, 174 156, 174 156 C174 156, 187 146, 187 138 C187 130, 178 128, 174 134 Z"
-            {...regionProps("heart")}
-            fill={activeId === "heart" ? "#E11D6C" : "#FFF1F2"}
-            stroke={activeId === "heart" ? "#9F1239" : "#E11D6C"}
-          />
-
-          {/* Stomach / Abdomen */}
-          <path
-            d="M114 186 L206 186 L202 252 C200 264, 186 270, 160 270 C134 270, 120 264, 118 252 Z"
-            {...regionProps("stomach")}
-          />
-          <path
-            d="M142 212 Q160 220 178 212"
-            fill="none"
-            stroke="#F9A8D4"
-            strokeWidth="1.2"
-            pointerEvents="none"
-          />
-
-          {/* Right Leg (Viewer's Left) */}
-          <path
-            d="M118 258 L158 270 L153 360 L147 434 C146 444, 134 446, 130 436 L124 356 L116 286 Z"
-            {...regionProps("right_leg")}
-          />
-
-          {/* Left Leg (Viewer's Right) */}
-          <path
-            d="M202 258 L162 270 L167 360 L173 434 C174 444, 186 446, 190 436 L196 356 L204 286 Z"
-            {...regionProps("left_leg")}
-          />
-
-          {/* Animated radar pulse ring on hovered body part */}
-          {activePart && (
-            <circle
-              cx={activePart.center.x}
-              cy={activePart.center.y}
-              r="18"
-              fill="none"
-              stroke="#E11D6C"
-              strokeWidth="2"
-              pointerEvents="none"
-              className="body-scan-ring"
+            {/* Right Arm (Viewer's Left) */}
+            <path
+              d="M150 144 L126 164 L112 275 L108 352 L134 356 L146 270 L156 192 Z"
+              {...regionProps("right_arm")}
             />
-          )}
-        </svg>
+
+            {/* Left Arm (Viewer's Right) */}
+            <path
+              d="M250 144 L274 164 L288 275 L292 352 L266 356 L254 270 L244 192 Z"
+              {...regionProps("left_arm")}
+            />
+
+            {/* Chest */}
+            <path
+              d="M156 144 L244 144 L246 226 L154 226 Z"
+              {...regionProps("chest")}
+            />
+
+            {/* Heart */}
+            <path
+              d="M218 176 C214 168, 203 171, 203 181 C203 190, 218 202, 218 202 C218 202, 233 190, 233 181 C233 171, 222 168, 218 176 Z"
+              {...regionProps("heart")}
+              fill={activeId === "heart" ? "rgba(225, 29, 108, 0.55)" : "rgba(225, 29, 108, 0.16)"}
+              stroke="#E11D6C"
+              strokeWidth={activeId === "heart" ? 2.5 : 1.5}
+            />
+
+            {/* Stomach / Abdomen */}
+            <path
+              d="M154 226 L246 226 L248 302 L152 302 Z"
+              {...regionProps("stomach")}
+            />
+
+            {/* Right Leg (Viewer's Left) */}
+            <path
+              d="M148 312 L198 312 L194 452 L188 570 L156 570 L150 452 Z"
+              {...regionProps("right_leg")}
+            />
+
+            {/* Left Leg (Viewer's Right) */}
+            <path
+              d="M202 312 L252 312 L250 452 L244 570 L212 570 L206 452 Z"
+              {...regionProps("left_leg")}
+            />
+
+            {/* Subtle clickable hotspot markers */}
+            {BODY_PARTS.filter((p) => p.id !== "back" && p.id !== "heart").map((part) => (
+              <circle
+                key={part.id}
+                cx={part.center.x}
+                cy={part.center.y}
+                r={activeId === part.id ? 6 : 4}
+                fill={activeId === part.id ? "#E11D6C" : "rgba(225, 29, 108, 0.65)"}
+                stroke="#FFFFFF"
+                strokeWidth="1.5"
+                pointerEvents="none"
+              />
+            ))}
+
+            {/* Animated radar pulse ring on hovered body part */}
+            {activePart && (
+              <circle
+                cx={activePart.center.x}
+                cy={activePart.center.y}
+                r="20"
+                fill="none"
+                stroke="#E11D6C"
+                strokeWidth="2.2"
+                pointerEvents="none"
+                className="body-scan-ring"
+              />
+            )}
+          </svg>
+        </div>
       </div>
 
       {/* Accessible Quick-Select Body Region Buttons */}
