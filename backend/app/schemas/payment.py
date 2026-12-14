@@ -58,11 +58,14 @@ class PaymentCreate(BaseModel):
 
 
 class PaymentVerify(BaseModel):
-    """Verify sandbox payment and confirm the appointment."""
+    """Verify Razorpay or sandbox payment and confirm the appointment."""
 
     payment_id: int | None = None
     transaction_id: str | None = None
     appointment_id: int | None = None
+    razorpay_order_id: str | None = None
+    razorpay_payment_id: str | None = None
+    razorpay_signature: str | None = None
 
 
 class PaymentResponse(BaseModel):
@@ -78,5 +81,9 @@ class PaymentResponse(BaseModel):
     doctor_name: str | None = None
     specialty: str | None = None
     appointment_date: str | None = None
+    razorpay_order_id: str | None = None
+    razorpay_key_id: str | None = None
+    amount_paise: int | None = None
+    currency: str = "INR"
 
     model_config = ConfigDict(from_attributes=True)

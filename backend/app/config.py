@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     LLM_MODEL: str = "google/gemini-4-argon"
     EMBEDDING_MODEL: str = "text-embedding-3-small"
     SENTRY_DSN: str = ""
+    RAZORPAY_KEY_ID: str = ""
+    RAZORPAY_KEY_SECRET: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { z } from "zod";
-import { CreditCard, Lock, ShieldCheck } from "lucide-react";
+import { CreditCard, Lock, ShieldCheck, Wallet } from "lucide-react";
 import api, { extractErrorMessage } from "../services/api";
+import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 
 function passesLuhn(rawDigits) {
@@ -20,6 +21,20 @@ function passesLuhn(rawDigits) {
     shouldDouble = !shouldDouble;
   }
   return sum % 10 === 0;
+}
+
+function loadRazorpayScript() {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 }
 
 const paymentSchema = z.object({
@@ -41,11 +56,13 @@ const paymentSchema = z.object({
 export default function Payment() {
   const { appointmentId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { showToast } = useToast();
 
   const [appointment, setAppointment] = useState(null);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
+  const [payingRazorpay, setPayingRazorpay] = useState(false);
   const [errors, setErrors] = useState({});
   const [form, setForm] = useState({
     card_holder: "",
@@ -86,6 +103,70 @@ export default function Payment() {
       cvv: "123",
     });
     setErrors({});
+  };
+
+  const handleRazorpayCheckout = async () => {
+    setPayingRazorpay(true);
+    try {
+      const loaded = await loadRazorpayScript();
+      const createRes = await api.post("/api/payments/create", {
+        appointment_id: Number(appointmentId),
+        payment_method: "razorpay",
+      });
+
+      const orderData = createRes.data;
+      if (orderData.razorpay_order_id && orderData.razorpay_key_id && loaded && window.Razorpay) {
+        const rzp = new window.Razorpay({
+          key: orderData.razorpay_key_id,
+          amount: orderData.amount_paise || appointment.fee * 100,
+          currency: orderData.currency || "INR",
+          name: "MediCare AI Hospital",
+          description: `Consultation with ${appointment.doctor?.name || "Specialist"}`,
+          order_id: orderData.razorpay_order_id,
+          prefill: {
+            name: user?.full_name || "",
+            email: user?.email || "",
+            contact: user?.phone || "",
+          },
+          theme: { color: "#E11D6C" },
+          handler: async (rzpResponse) => {
+            try {
+              await api.post("/api/payments/verify", {
+                payment_id: orderData.id,
+                appointment_id: Number(appointmentId),
+                razorpay_order_id: rzpResponse.razorpay_order_id,
+                razorpay_payment_id: rzpResponse.razorpay_payment_id,
+                razorpay_signature: rzpResponse.razorpay_signature,
+              });
+              showToast("Razorpay payment successful! Appointment confirmed.", "success");
+              navigate("/dashboard", { replace: true });
+            } catch (err) {
+              showToast(extractErrorMessage(err, "Payment signature verification failed."), "error");
+            }
+          },
+          modal: {
+            ondismiss: () => {
+              setPayingRazorpay(false);
+            },
+          },
+        });
+        rzp.open();
+        return;
+      }
+
+      // Sandbox fallback if Razorpay script or keys are unavailable
+      await api.post("/api/payments/verify", {
+        payment_id: orderData.id,
+        transaction_id: orderData.transaction_id,
+        appointment_id: Number(appointmentId),
+      });
+      showToast("Payment successful! Appointment confirmed.", "success");
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      showToast(extractErrorMessage(err, "Unable to initiate Razorpay checkout."), "error");
+    } finally {
+      setPayingRazorpay(false);
+    }
   };
 
   const handlePay = async (e) => {
@@ -129,7 +210,7 @@ export default function Payment() {
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-10">
-        <div className="bg-white border border-rose-100 rounded-lg p-8 animate-pulse h-64" />
+        <div className="bg-white border border-rose-100 rounded-2xl p-8 animate-pulse h-64" />
       </div>
     );
   }
@@ -145,22 +226,22 @@ export default function Payment() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="mb-6">
-        <h1 className="font-heading text-2xl font-bold text-slate-800">
-          Consultation Payment (Sandbox)
+        <h1 className="font-heading text-2xl font-bold text-slate-900">
+          Consultation Payment
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Razorpay-style sandbox checkout with Luhn card validation.
+          Pay securely with Razorpay Test Checkout (UPI, Cards, Netbanking) or sandbox card.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Appointment Summary */}
         <div className="md:col-span-5">
-          <div className="bg-white border border-rose-100 rounded-lg shadow-sm p-5 space-y-4">
-            <h2 className="font-heading font-semibold text-base text-slate-800">
+          <div className="bg-white border border-rose-100 rounded-2xl shadow-sm p-5 space-y-4">
+            <h2 className="font-heading font-semibold text-base text-slate-900">
               Appointment Summary
             </h2>
-            <div className="space-y-2.5 text-sm border-t border-b border-gray-100 py-4">
+            <div className="space-y-2.5 text-sm border-t border-b border-rose-50 py-4">
               <div className="flex justify-between">
                 <span className="text-slate-500">Doctor</span>
                 <span className="font-medium text-slate-800">
@@ -169,7 +250,7 @@ export default function Payment() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Specialty</span>
-                <span className="text-slate-800">{appointment.doctor?.specialty}</span>
+                <span className="text-[#E11D6C] font-medium">{appointment.doctor?.specialty}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Date</span>
@@ -194,21 +275,53 @@ export default function Payment() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-slate-500 bg-gray-50 border border-rose-100 rounded-lg p-3">
+            <div className="flex items-center gap-2 text-xs text-slate-500 bg-[#FFF5F8] border border-rose-100 rounded-xl p-3">
               <ShieldCheck className="w-4 h-4 text-[#E11D6C] shrink-0" />
-              <span>Sandbox mode: No real money will be charged.</span>
+              <span>Razorpay Test Mode: Use test UPI/card details — no real money charged.</span>
             </div>
           </div>
         </div>
 
-        {/* Mock Payment Form */}
-        <div className="md:col-span-7">
-          <div className="bg-white border border-rose-100 rounded-lg shadow-sm p-6">
+        {/* Razorpay Checkout + Sandbox Card Fallback */}
+        <div className="md:col-span-7 space-y-5">
+          {/* Primary Razorpay Gateway Card */}
+          <div className="bg-white border border-rose-200 rounded-2xl shadow-sm p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Wallet className="w-5 h-5 text-[#E11D6C]" />
+                <h2 className="font-heading font-semibold text-base text-slate-900">
+                  Razorpay Checkout
+                </h2>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FDF2F6] text-[#E11D6C] border border-rose-200">
+                Test Mode Active
+              </span>
+            </div>
+            <p className="text-xs text-slate-600">
+              Supports UPI, Credit/Debit Cards, Netbanking, and Wallets via Razorpay.
+            </p>
+            <button
+              type="button"
+              onClick={handleRazorpayCheckout}
+              disabled={payingRazorpay}
+              className="w-full py-3 rounded-full bg-[#E11D6C] text-white font-semibold text-sm hover:bg-[#BE185D] disabled:opacity-60 transition-colors flex items-center justify-center gap-2 shadow-sm"
+            >
+              <Lock className="w-4 h-4" />
+              <span>
+                {payingRazorpay
+                  ? "Opening Razorpay..."
+                  : `Pay ₹${appointment.fee} with Razorpay`}
+              </span>
+            </button>
+          </div>
+
+          {/* Secondary Sandbox Card Form */}
+          <div className="bg-white border border-rose-100 rounded-2xl shadow-sm p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-[#E11D6C]" />
-                <h2 className="font-heading font-semibold text-base text-slate-800">
-                  Card Details
+                <h2 className="font-heading font-semibold text-base text-slate-900">
+                  Direct Card (Sandbox Fallback)
                 </h2>
               </div>
               <button
@@ -233,8 +346,8 @@ export default function Payment() {
                   type="text"
                   value={form.card_holder}
                   onChange={(e) => setForm((f) => ({ ...f, card_holder: e.target.value }))}
-                  placeholder="Name on card"
-                  className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm focus:outline-none focus:border-[#E11D6C]"
+                  placeholder="Ananya Verma"
+                  className="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
                 />
                 {errors.card_holder && (
                   <p className="text-xs text-[#DC2626] mt-1">{errors.card_holder}</p>
@@ -257,7 +370,7 @@ export default function Payment() {
                     setForm((f) => ({ ...f, card_number: formatCardNumber(e.target.value) }))
                   }
                   placeholder="4111 1111 1111 1111"
-                  className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm tracking-wider focus:outline-none focus:border-[#E11D6C]"
+                  className="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm tracking-wider focus:outline-none focus:border-[#E11D6C]"
                 />
                 {errors.card_number && (
                   <p className="text-xs text-[#DC2626] mt-1">{errors.card_number}</p>
@@ -279,7 +392,7 @@ export default function Payment() {
                     value={form.expiry}
                     onChange={(e) => setForm((f) => ({ ...f, expiry: e.target.value }))}
                     placeholder="12/28"
-                    className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm focus:outline-none focus:border-[#E11D6C]"
+                    className="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
                   />
                   {errors.expiry && (
                     <p className="text-xs text-[#DC2626] mt-1">{errors.expiry}</p>
@@ -297,13 +410,12 @@ export default function Payment() {
                     id="card-cvv"
                     type="password"
                     maxLength={4}
-                    inputMode="numeric"
                     value={form.cvv}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, cvv: e.target.value.replace(/\D/g, "") }))
                     }
                     placeholder="123"
-                    className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm focus:outline-none focus:border-[#E11D6C]"
+                    className="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
                   />
                   {errors.cvv && <p className="text-xs text-[#DC2626] mt-1">{errors.cvv}</p>}
                 </div>
@@ -312,10 +424,10 @@ export default function Payment() {
               <button
                 type="submit"
                 disabled={paying}
-                className="w-full mt-2 py-3 rounded-lg bg-[#E11D6C] text-white font-medium text-sm hover:bg-[#BE185D] disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
+                className="w-full mt-2 py-2.5 rounded-full border border-rose-200 text-slate-700 font-medium text-sm hover:border-[#E11D6C] hover:text-[#E11D6C] disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
               >
                 <Lock className="w-4 h-4" />
-                <span>{paying ? "Processing Payment..." : `Pay ₹${appointment.fee}`}</span>
+                <span>{paying ? "Processing..." : `Pay ₹${appointment.fee} (Sandbox Card)`}</span>
               </button>
             </form>
           </div>
