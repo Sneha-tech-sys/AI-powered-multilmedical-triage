@@ -157,6 +157,7 @@ class AgentState(TypedDict):
     reply: str
     suggested_specialties: list[str]
     suggested_doctors: list[dict[str, Any]]
+    needs_clarification: bool
 
 
 def _build_agent_system_prompt(
@@ -189,13 +190,18 @@ def _build_agent_system_prompt(
     return (
         "You are a warm, empathetic female AI medical triage assistant at MediCare AI Hospital. "
         f"{language_rule} "
-        "Ask 2-3 clear clarifying questions about the patient's symptoms. "
         "Do NOT diagnose or prescribe medicines or dosages. "
-        "You may call tools (`search_doctors`, `check_doctor_availability`, `get_consultation_fee`, `detect_emergency`) "
-        "when helpful. "
-        f"Suggest 1-2 specialist types from this exact canonical English list: {CANONICAL_SPECIALTIES}. "
+        "IMPORTANT TWO-STEP TRIAGE RULE:\n"
+        "1. CLARIFY FIRST (NO DOCTORS YET): If the patient's message is a greeting, vague, or lacks clear clinical details "
+        "(such as symptom duration, severity, exact location, or accompanying symptoms), ONLY ask 2-3 clear, friendly clarifying questions. "
+        "Do NOT recommend any specialty or doctor yet, do NOT call `search_doctors`, and set "
+        '"needs_clarification": true and "suggested_specialties": [] in the trailing JSON.\n'
+        "2. SUGGEST DOCTORS ONLY WHEN CLEAR: Once the patient has provided clear symptom details (either upfront or after answering your questions), "
+        "give brief triage guidance, you may call tools (`search_doctors`, `check_doctor_availability`, `get_consultation_fee`, `detect_emergency`) when helpful, "
+        f"suggest 1-2 specialist types from this exact canonical English list: {CANONICAL_SPECIALTIES}, "
+        'and set "needs_clarification": false with "suggested_specialties": ["..."].\n'
         "At the very end of your final answer, append ONLY this JSON block using canonical English specialty names:\n"
-        '{ "suggested_specialties": ["..."], "urgency": "low|medium|high" }'
+        '{ "needs_clarification": true|false, "suggested_specialties": ["..."], "urgency": "low|medium|high" }'
         f"{rag_block}"
     )
 
@@ -295,17 +301,49 @@ def _ask_clarification_node(state: AgentState) -> dict[str, Any]:
         return {"raw_llm_reply": ""}
 
 
+def _extract_clarification_flag(raw_reply: str) -> bool:
+    """Return True if the LLM trailing JSON indicates more clarification is needed before suggesting doctors."""
+    match = re.search(
+        r"```(?:json)?\s*(\{.*?\})\s*```|(\{[^{}]*\"suggested_specialties\"[^{}]*\})\s*$",
+        raw_reply,
+        re.DOTALL,
+    )
+    if not match:
+        return False
+    json_str = match.group(1) or match.group(2)
+    try:
+        parsed = json.loads(json_str)
+    except json.JSONDecodeError:
+        return False
+    if parsed.get("needs_clarification") is True:
+        return True
+    specs = parsed.get("suggested_specialties")
+    if isinstance(specs, list) and len(specs) == 0:
+        return True
+    return False
+
+
 def _suggest_specialty_node(state: AgentState) -> dict[str, Any]:
     """Node 3: Extract structured specialties & urgency from LLM output or keyword matcher."""
     raw = state.get("raw_llm_reply", "").strip()
     if raw:
+        needs_clarification = _extract_clarification_flag(raw)
         clean_reply, specialties, llm_urgency = _extract_json_and_clean_reply(
             raw, state["user_message"]
         )
         final_urgency = "high" if state.get("urgency") == "high" else llm_urgency
+        if needs_clarification and final_urgency != "high":
+            return {
+                "reply": clean_reply,
+                "suggested_specialties": [],
+                "suggested_doctors": [],
+                "needs_clarification": True,
+                "urgency": final_urgency,
+            }
         return {
             "reply": clean_reply,
             "suggested_specialties": specialties,
+            "needs_clarification": False,
             "urgency": final_urgency,
         }
 
@@ -392,6 +430,13 @@ def _final_response_node(state: AgentState) -> dict[str, Any]:
     return {"reply": reply}
 
 
+def _route_after_suggest(state: AgentState) -> str:
+    """Skip doctor lookup until symptoms are clear enough to recommend a specialty."""
+    if state.get("needs_clarification") or not state.get("suggested_specialties"):
+        return "final_response"
+    return "fetch_doctors"
+
+
 def _build_triage_graph():
     builder = StateGraph(AgentState)
     builder.add_node("classify_symptom", _classify_symptom_node)
@@ -410,7 +455,14 @@ def _build_triage_graph():
         },
     )
     builder.add_edge("ask_clarification", "suggest_specialty")
-    builder.add_edge("suggest_specialty", "fetch_doctors")
+    builder.add_conditional_edges(
+        "suggest_specialty",
+        _route_after_suggest,
+        {
+            "fetch_doctors": "fetch_doctors",
+            "final_response": "final_response",
+        },
+    )
     builder.add_edge("fetch_doctors", "final_response")
     builder.add_edge("final_response", END)
 
@@ -445,6 +497,7 @@ def run_triage_agent(
             "reply": "",
             "suggested_specialties": [],
             "suggested_doctors": [],
+            "needs_clarification": False,
         }
         result = _triage_graph.invoke(
             initial_state,

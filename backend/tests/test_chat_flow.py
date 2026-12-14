@@ -56,3 +56,32 @@ async def test_chat_flow_with_mocked_llm_and_guardrails(client, monkeypatch):
     assert emg.status_code == 200
     assert emg.json()["urgency"] == "high"
     assert "108" in emg.json()["reply"]
+
+
+@pytest.mark.asyncio
+async def test_chat_clarification_hides_doctors_until_clear(client, monkeypatch):
+    def fake_clarify_only(state):
+        return {
+            "raw_llm_reply": (
+                "Could you tell me:\n"
+                "1. Where exactly is the pain?\n"
+                "2. How long have you had it?\n"
+                '{ "needs_clarification": true, "suggested_specialties": [], "urgency": "low" }'
+            )
+        }
+
+    monkeypatch.setattr(agent_service, "_ask_clarification_node", fake_clarify_only)
+    monkeypatch.setattr(agent_service, "_triage_graph", agent_service._build_triage_graph())
+
+    resp = await client.post(
+        "/api/chat/message",
+        json={
+            "message": "I am not feeling well",
+            "language": "English",
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["suggested_specialties"] == []
+    assert data["suggested_doctors"] == []
+    assert "Where exactly" in data["reply"]
