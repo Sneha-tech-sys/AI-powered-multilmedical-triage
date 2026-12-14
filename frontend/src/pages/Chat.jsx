@@ -52,43 +52,49 @@ export default function Chat() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="bg-white border border-rose-100 rounded-2xl shadow-sm overflow-hidden flex flex-col h-[78vh] min-h-[540px]">
+    <div className="max-w-5xl mx-auto px-2.5 sm:px-6 lg:px-8 py-3 sm:py-8">
+      <div className="bg-white border border-rose-100 rounded-2xl shadow-sm overflow-hidden flex flex-col h-[calc(100dvh-11.5rem)] sm:h-[78vh] min-h-[420px] sm:min-h-[540px]">
         {/* Header Bar */}
-        <div className="px-5 py-4 border-b border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
-          <div className="flex items-center gap-3">
-            <AiGirlAvatar className="w-12 h-12 shrink-0" wave />
-            <div>
-              <h1 className="font-heading text-lg font-semibold text-slate-900">
+        <div className="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <AiGirlAvatar className="w-10 h-10 sm:w-12 sm:h-12 shrink-0" wave />
+            <div className="min-w-0">
+              <h1 className="font-heading text-base sm:text-lg font-semibold text-slate-900 leading-tight">
                 AI Medical Triage Assistant
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-[11px] sm:text-xs text-slate-500">
                 Hey! How can I help? Chat in any language &amp; get verified specialist matches
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-full border border-rose-200 p-0.5 bg-[#FFF5F8]">
+            <div className="inline-flex items-center rounded-full border border-rose-200 p-0.5 bg-[#FFF5F8] overflow-x-auto max-w-full">
               {LANGUAGES.map((lang) => (
                 <button
                   key={lang.key}
                   type="button"
                   onClick={() => changeLanguage(lang.key)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors duration-200 ${
+                  className={`whitespace-nowrap px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition-colors duration-200 ${
                     language === lang.key
                       ? "bg-[#E11D6C] text-white shadow-sm"
                       : "text-slate-600 hover:text-[#E11D6C]"
                   }`}
                 >
-                  {lang.label}
+                  {lang.key === "Auto" ? (
+                    <>
+                      Auto<span className="hidden sm:inline"> (Any Language)</span>
+                    </>
+                  ) : (
+                    lang.label
+                  )}
                 </button>
               ))}
             </div>
             <button
               type="button"
               onClick={startNewChat}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-rose-200 text-xs font-medium text-slate-700 hover:border-[#E11D6C] hover:text-[#E11D6C] transition-colors"
+              className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 sm:py-1.5 rounded-full border border-rose-200 text-[11px] sm:text-xs font-medium text-slate-700 hover:border-[#E11D6C] hover:text-[#E11D6C] transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               New Chat
@@ -108,7 +114,7 @@ export default function Chat() {
         )}
 
         {/* Messages Feed */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-[#FFF9FB]">
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4 sm:space-y-5 bg-[#FFF9FB]">
           {messages.map((msg) => (
             <div key={msg.id} className="space-y-3">
               <div
@@ -204,26 +210,26 @@ export default function Chat() {
         </div>
 
         {/* Disclaimer + Input Bar */}
-        <div className="bg-white border-t border-rose-100 p-4 space-y-2.5">
+        <div className="bg-white border-t border-rose-100 p-3 sm:p-4 space-y-2">
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
             <ShieldAlert className="w-3.5 h-3.5 text-[#E11D6C] shrink-0" />
             <span>
               Triage guidance only — not a medical diagnosis. Always consult a licensed physician.
             </span>
           </div>
-          <form onSubmit={handleSubmit} className="flex items-center gap-2.5">
+          <form onSubmit={handleSubmit} className="flex items-center gap-2 sm:gap-2.5">
             <input
               ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Describe your symptoms in any language (English, हिंदी, Hinglish, etc.)..."
-              className="flex-1 px-4 py-2.5 rounded-full border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+              placeholder="Describe your symptoms in any language..."
+              className="flex-1 min-w-0 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
             />
             <button
               type="submit"
               disabled={!input.trim() || sending}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#E11D6C] text-white text-sm font-medium hover:bg-[#BE185D] disabled:opacity-50 transition-colors duration-200"
+              className="shrink-0 inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-full bg-[#E11D6C] text-white text-sm font-medium hover:bg-[#BE185D] disabled:opacity-50 transition-colors duration-200"
             >
               <span>Send</span>
               <Send className="w-4 h-4" />
