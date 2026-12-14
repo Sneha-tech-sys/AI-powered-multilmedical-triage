@@ -1,0 +1,72 @@
+{
+  "id": null,
+  "uid": "medicare-fastapi-overview",
+  "title": "MediCare AI — FastAPI & AI Triage Metrics",
+  "tags": ["medicare-ai", "fastapi", "prometheus"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Requests / sec",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total[1m])) by (handler, status)",
+          "legendFormat": "{{handler}} ({{status}})"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "AI Chat Requests by Language",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(ai_chat_requests_total[5m])) by (language)",
+          "legendFormat": "{{language}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "LLM Response Latency (p95 seconds)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(llm_response_latency_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95 latency"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Bookings, Emergencies & PII Redactions",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(bookings_total) by (status)",
+          "legendFormat": "bookings:{{status}}"
+        },
+        {
+          "expr": "emergency_flags_total",
+          "legendFormat": "emergencies"
+        },
+        {
+          "expr": "pii_redactions_total",
+          "legendFormat": "pii_redactions"
+        },
+        {
+          "expr": "active_chat_sessions",
+          "legendFormat": "active_sessions"
+        }
+      ]
+    }
+  ]
+}

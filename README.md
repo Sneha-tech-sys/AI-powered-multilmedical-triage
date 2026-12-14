@@ -1,0 +1,173 @@
+# MediCare AI — Hospital Management System
+
+A full-stack Hospital Management System & Multilingual AI Medical Triage web application built with **React (Vite + TailwindCSS)**, **FastAPI**, **PostgreSQL (SQLAlchemy + Alembic)**, **JWT authentication**, and an **OpenAI-compatible LLM** integration.
+
+## Features
+
+- **Home Page & Interactive Human Body Map**: Stroke-based anatomical SVG silhouette with 11 interactive regions (`Head`, `Eyes`, `Throat`, `Chest`, `Heart`, `Stomach`, `Back`, `Left Arm`, `Right Arm`, `Left Leg`, `Right Leg`), 200ms fade tooltips with common conditions, rose `#E11D6C` highlight, keyboard navigation, and click-to-triage chat prefill.
+- **LangGraph Triage Agent, RAG & Guardrails (`/chat` + floating AI Girl widget)**:
+  - Stateful **LangGraph** `StateGraph` (`classify_symptom → ask_clarification → suggest_specialty → fetch_doctors → final_response`) with session memory (last 6 turns) and 4 LangChain tools (`search_doctors`, `check_doctor_availability`, `get_consultation_fee`, `detect_emergency`).
+  - **Medical RAG (`rag_service.py` + `scripts/load_knowledge.py`)**: 525+ chunked MedlinePlus & WHO clinical knowledge snippets embedded with `text-embedding-3-small` (`pgvector` `ivfflat` cosine search, with automatic `JSONB` + NumPy cosine fallback locally). Returns `sources[]` displayed in a collapsible `📚 Sources (N)` panel.
+  - **Safety & PII Pipeline (`chat_pipeline.py`)**: Presidio/regex PII masking (`[PHONE]`, `[EMAIL]`, `[AADHAAR]`, `[PAN]`, `[CARD]`), prompt-injection rejection, EN/HI/Hinglish emergency detection (`⚠️ This may be an emergency. Please call 108 immediately.`), prescription/dosage content filtering, and safety metrics tracking.
+  - Supports `Auto` (any language), `English`, `Hindi (हिंदी)`, and `Hinglish`.
+- **Doctors Directory, Hybrid Semantic Search & Profile (`/doctors`, `/doctors/:id`)**: Natural-language symptom search (`POST /api/doctors/search`) combining 1536-dim vector similarity + `rank_bm25` keyword ranking via Reciprocal Rank Fusion (RRF) with `"Why matched"` explanations, alongside multi-criteria filtering, 9-per-page pagination, weekly slot calendar sidebar, and patient reviews.
+- **Strict Booking, Redis Lock, Idempotency & Sandbox Payment Flow**:
+  - `Register / Login` -> `Select Doctor` -> `Select 14-day Slot` -> `Patient Details` -> `Sandbox Payment (Luhn validated)` -> `Confirmed Appointment`.
+  - Double-booking prevented via `booking_service.py`: Redis distributed lock (`lock:slot:{doctor_id}:{date}:{time}`, with local mutex fallback when Redis is offline), `SERIALIZABLE` transaction isolation + `SELECT ... FOR UPDATE`, `X-Idempotency-Key` 24h response caching, and strict `UNIQUE` constraint on `(doctor_id, appointment_date, slot_time)` (`locustfile.py` + `locust_test_results.md` verified: 1 `201`, 499 `409`).
+- **Patient Dashboard (`/dashboard`)**: Stats overview (`Total Appointments`, `Upcoming`, `Total Spent`) and 4 tabs (`My Appointments`, `My Profile`, `Payment History`, `Chat History`).
+- **Docker Compose Local Stack (`docker-compose.yml`)**: One-command local startup (`docker-compose up --build`) running `pgvector/pgvector:pg16`, `redis:7-alpine`, FastAPI backend, Nginx-served React frontend, Prometheus, and Grafana.
+- **Monitoring & Observability (`/metrics`, Prometheus, Grafana, optional Sentry)**: `prometheus-fastapi-instrumentator` + custom metrics (`ai_chat_requests_total`, `llm_response_latency_seconds`, `bookings_total`, `emergency_flags_total`, `pii_redactions_total`, `active_chat_sessions`), pre-provisioned Grafana dashboard, and optional `SENTRY_DSN`.
+- **Admin Analytics Dashboard (`/admin`)**: Role-protected (`role === 'admin'`) operations dashboard with KPI cards, Recharts 30-day bookings line chart, specialty pie chart, language bar chart, paginated users table, and status-filtered bookings table.
+- **Doctor Portal (`/doctor/dashboard`)**: Role-protected (`role === 'doctor'`) portal with appointment approval/rejection/completion, prescription text & PDF upload (`./uploads/`), and interactive weekly slot availability toggles.
+- **CI & Automated Tests**: GitHub Actions workflow (`.github/workflows/ci.yml`), `pytest` + `httpx.AsyncClient` suite (`backend/tests/`), `Makefile`, and `locustfile.py`.
+
+---
+
+## Prerequisites
+
+- **Python**: 3.11+ (tested on 3.13)
+- **Node.js**: 18+ & npm
+- **PostgreSQL**: 15+ (running locally or via Docker)
+- **Redis**: 7+ (optional locally; used for distributed booking locks & idempotency cache, with automatic in-process fallback when offline)
+- **LLM API Key**: OpenAI or OpenRouter (`LLM_API_KEY`)
+
+---
+
+## Setup & Installation
+
+### 1. Database Setup (PostgreSQL)
+
+Create a database named `medicare_ai`:
+
+```sql
+CREATE DATABASE medicare_ai;
+```
+
+### 2. Backend Setup
+
+```bash
+cd backend
+python -m venv venv
+# Windows:
+.\venv\Scripts\activate
+# macOS / Linux:
+# source venv/bin/activate
+
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Edit `backend/.env` and set your PostgreSQL credentials (`DATABASE_URL`) and `LLM_API_KEY`:
+
+```env
+DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/medicare_ai
+LLM_API_KEY=your-key-here
+LLM_BASE_URL=https://openrouter.ai/api/v1
+LLM_MODEL=google/gemini-2.5-flash
+```
+
+Run Alembic migrations and seed 20 doctors + 14 days of slots:
+
+```bash
+alembic upgrade head
+python seed_data.py
+python scripts/load_knowledge.py
+python scripts/embed_doctors.py
+uvicorn app.main:app --reload --port 8000
+```
+
+### 3. Frontend Setup
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Frontend runs at `http://localhost:5173` and FastAPI Swagger docs at `http://localhost:8000/docs`.
+
+### 4. One-Command Docker Compose Setup (PostgreSQL + pgvector + Redis + Monitoring)
+
+```bash
+docker-compose up --build
+```
+
+Services started:
+- **Frontend:** `http://localhost:5173`
+- **Backend API & Docs:** `http://localhost:8000/docs`
+- **Prometheus Metrics:** `http://localhost:8000/metrics` and Prometheus UI at `http://localhost:9090`
+- **Grafana Dashboard:** `http://localhost:3000` (login: `admin` / `admin`) — auto-provisioned **MediCare AI — FastAPI & AI Triage Metrics** dashboard (`monitoring/grafana/dashboards/medicare_fastapi_dashboard.json`)
+
+### 5. Testing & Load Testing (`Makefile` shortcuts)
+
+```bash
+make test       # Runs backend pytest suite + frontend lint & build
+make seed       # Runs alembic upgrade head, seed_data.py, load_knowledge.py, embed_doctors.py
+make load-test  # Runs 500-user Locust race test (results saved in locust_test_results.md)
+```
+
+---
+
+## Environment Variables
+
+### Backend (`backend/.env`)
+
+| Variable | Description | Default |
+|---|---|---|
+| `DATABASE_URL` | PostgreSQL connection URI | `postgresql://postgres:postgres@localhost:5432/medicare_ai` |
+| `REDIS_URL` | Redis connection URI for booking locks & idempotency | `redis://localhost:6379/0` |
+| `JWT_SECRET_KEY` | Secret key for signing access JWTs | — |
+| `JWT_REFRESH_SECRET_KEY` | Secret key for signing refresh JWTs | — |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Access token TTL in minutes | `30` |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | Refresh token TTL in days | `7` |
+| `LLM_API_KEY` | OpenAI-compatible API key | — |
+| `LLM_BASE_URL` | OpenAI-compatible API base URL | `https://openrouter.ai/api/v1` |
+| `LLM_MODEL` | Model identifier | `google/gemini-4-argon` |
+| `EMBEDDING_MODEL` | Embedding model for RAG & doctor search | `text-embedding-3-small` |
+| `SENTRY_DSN` | Optional Sentry DSN (disabled when empty) | — |
+| `FRONTEND_URL` | Allowed CORS origin | `http://localhost:5173` |
+
+### Frontend (`frontend/.env`)
+
+| Variable | Description | Default |
+|---|---|---|
+| `VITE_API_BASE_URL` | Backend API base URL | `http://localhost:8000` |
+
+---
+
+## API Endpoints Summary
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/auth/register` | Register account & issue JWT + httpOnly cookies |
+| `POST` | `/api/auth/login` | Login & issue JWT + httpOnly cookies |
+| `POST` | `/api/auth/refresh` | Refresh access token |
+| `POST` | `/api/auth/logout` | Clear auth cookies |
+| `GET` / `PUT` | `/api/auth/me` | View or update current user profile |
+| `GET` | `/api/doctors` | Filter, search & paginate doctors |
+| `POST` | `/api/doctors/search` | Hybrid semantic + BM25 RRF doctor search |
+| `GET` | `/api/doctors/{id}` | Get doctor details & reviews |
+| `GET` | `/api/doctors/{id}/slots` | Get doctor slots (`?date=YYYY-MM-DD`) |
+| `GET` / `POST` | `/api/appointments` | List or book appointments (supports `X-Idempotency-Key`) |
+| `PATCH` | `/api/appointments/{id}/cancel` | Cancel appointment (>24h notice) |
+| `PATCH` | `/api/appointments/{id}/reschedule` | Reschedule appointment to another slot |
+| `GET` | `/api/payments` | List user payment transactions |
+| `POST` | `/api/payments/create` | Initialize sandbox payment |
+| `POST` | `/api/payments/verify` | Verify sandbox payment & confirm appointment |
+| `POST` | `/api/chat/message` | Guarded LangGraph AI triage message + doctor matches + sources |
+| `GET` | `/api/chat/sessions` | List user's past triage sessions |
+| `GET` | `/api/chat/sessions/{id}` | Get messages for a chat session |
+| `GET` | `/api/chat/safety-metrics` | View safety guardrail counters (PII redactions, emergency flags) |
+| `GET` | `/api/admin/stats` | Admin KPIs & chart series (`role=admin`) |
+| `GET` | `/api/admin/users` | Paginated users list (`role=admin`) |
+| `GET` | `/api/admin/bookings` | Filterable bookings list (`role=admin`) |
+| `GET` | `/api/doctor/appointments` | Doctor's appointments (`role=doctor`) |
+| `PATCH` | `/api/doctor/appointments/{id}` | Approve/reject/complete appointment (`role=doctor`) |
+| `POST` | `/api/doctor/appointments/{id}/prescription` | Save prescription text/PDF (`role=doctor`) |
+| `GET` / `PATCH` | `/api/doctor/schedule`, `/api/doctor/slots/{id}` | View & toggle slot availability (`role=doctor`) |
+| `GET` | `/metrics` | Prometheus metrics endpoint |
+
+### Seeded RBAC Demo Accounts (`python seed_data.py`)
+- **Admin:** `admin@medicare.local` / `Admin@123`
+- **Doctors:** `doctor1@medicare.local`, `doctor2@medicare.local`, `doctor3@medicare.local` / `Doctor@123`

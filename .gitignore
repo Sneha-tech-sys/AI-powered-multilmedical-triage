@@ -1,0 +1,19 @@
+# Environment files
+.env
+backend/.env
+frontend/.env
+
+# Python
+backend/venv/
+__pycache__/
+*.py[cod]
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Uploads & test caches
+backend/uploads/
+.pytest_cache/
+backend/.pytest_cache/
+.locust*

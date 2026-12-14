@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-white text-slate-800 font-sans;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading text-slate-900;
+  }
+}
+
+@keyframes aiWaveHand {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(22deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  45% {
+    transform: rotate(22deg);
+  }
+  60% {
+    transform: rotate(-10deg);
+  }
+  75% {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes aiFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes aiBlink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+.animate-ai-wave {
+  transform-box: fill-box;
+  transform-origin: 80% 85%;
+  animation: aiWaveHand 2s ease-in-out infinite;
+}
+
+.animate-ai-float {
+  animation: aiFloat 3.2s ease-in-out infinite;
+}
+
+.animate-ai-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aiBlink 4.2s ease-in-out infinite;
+}
