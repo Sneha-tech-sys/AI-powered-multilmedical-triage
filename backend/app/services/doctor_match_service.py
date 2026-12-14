@@ -88,6 +88,18 @@ HIGH_URGENCY_KEYWORDS: list[str] = [
 ]
 
 
+def has_clear_symptom_signal(text: str) -> bool:
+    """Return True if the text contains at least one recognizable clinical/symptom keyword."""
+    normalized = (text or "").lower()
+    if any(keyword in normalized for keyword in HIGH_URGENCY_KEYWORDS):
+        return True
+    return any(
+        kw in normalized
+        for keywords in SPECIALTY_KEYWORDS.values()
+        for kw in keywords
+    )
+
+
 def match_specialties_from_text(text: str) -> list[str]:
     """Match English, Hindi, and Hinglish symptom keywords to canonical specialties."""
     normalized = text.lower()

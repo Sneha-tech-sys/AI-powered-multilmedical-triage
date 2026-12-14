@@ -21,6 +21,7 @@ from app.services.doctor_match_service import (
     CANONICAL_SPECIALTIES,
     detect_urgency_from_text,
     find_matching_doctors,
+    has_clear_symptom_signal,
     match_specialties_from_text,
 )
 from app.services.llm_service import (
@@ -347,16 +348,84 @@ def _suggest_specialty_node(state: AgentState) -> dict[str, Any]:
             "urgency": final_urgency,
         }
 
-    specialties = match_specialties_from_text(state["user_message"])
     lang_key = (
         state["requested_language"]
         if state["requested_language"] in FALLBACK_TEMPLATES
         else state["effective_language"]
     )
+    history = state.get("history", [])
+    user_history_text = " ".join(
+        t.get("content", "") for t in history if t.get("role") == "user"
+    )
+    combined_text = f"{user_history_text} {state['user_message']}".strip()
+
+    if not has_clear_symptom_signal(combined_text):
+        if lang_key == "Hindi":
+            ask_reply = (
+                "नमस्ते! मैं आपकी मदद करने के लिए यहाँ हूँ। कृपया मुझे अपने लक्षणों के बारे में थोड़ा स्पष्ट बताएं:\n"
+                "1. आपको शरीर के किस हिस्से में दर्द या परेशानी हो रही है?\n"
+                "2. यह समस्या कब से है और कितनी तेज है?\n"
+                "3. क्या इसके साथ बुखार, चक्कर या कोई अन्य लक्षण भी हैं?"
+            )
+        elif lang_key == "Hinglish":
+            ask_reply = (
+                "Hello! Main aapki madad karne ke liye yahan hoon. Kripya apne symptoms clearly batayein:\n"
+                "1. Aapko kis jagah par dard ya problem ho rahi hai?\n"
+                "2. Yeh problem kab se hai aur kitni tez hai?\n"
+                "3. Kya iske saath bukhar, chakkar ya koi aur symptom bhi hai?"
+            )
+        else:
+            ask_reply = (
+                "Hello! I'm here to help guide you to the right specialist. Could you please share a few details first?\n"
+                "1. What specific symptoms are you experiencing and where?\n"
+                "2. How long have you had these symptoms, and how severe are they (1–10)?\n"
+                "3. Are you noticing any other symptoms like fever, nausea, or dizziness?"
+            )
+        return {
+            "reply": ask_reply,
+            "suggested_specialties": [],
+            "suggested_doctors": [],
+            "needs_clarification": True,
+        }
+
+    # Even when a symptom keyword is present, if this is a short first message with no prior clarification,
+    # ask clarifying questions first before recommending doctors.
+    has_prior_assistant = any(t.get("role") == "assistant" for t in history)
+    if not has_prior_assistant and len(state["user_message"].split()) < 8:
+        if lang_key == "Hindi":
+            clarify_reply = (
+                "आपके लक्षण समझने के लिए कृपया ये बातें बताएं ताकि मैं सही डॉक्टर सुझा सकूँ:\n"
+                "1. यह समस्या कितने दिनों से है?\n"
+                "2. 1 से 10 के पैमाने पर तकलीफ कितनी है?\n"
+                "3. क्या इसके साथ कोई और लक्षण (जैसे बुखार, चक्कर या कमजोरी) भी हैं?"
+            )
+        elif lang_key == "Hinglish":
+            clarify_reply = (
+                "Aapke symptoms achhe se samajhne ke liye kripya yeh details batayein:\n"
+                "1. Yeh problem kitne dino se ho rahi hai?\n"
+                "2. 1 se 10 ke scale par dard ya takleef kitni hai?\n"
+                "3. Kya iske saath bukhar, chakkar ya koi aur symptom bhi feel ho raha hai?"
+            )
+        else:
+            clarify_reply = (
+                "To recommend the right specialist for you, could you clarify a few details first?\n"
+                "1. How long have you been experiencing this?\n"
+                "2. How severe is it on a scale of 1 to 10?\n"
+                "3. Do you have any accompanying symptoms like fever, dizziness, or nausea?"
+            )
+        return {
+            "reply": clarify_reply,
+            "suggested_specialties": [],
+            "suggested_doctors": [],
+            "needs_clarification": True,
+        }
+
+    specialties = match_specialties_from_text(combined_text)
     template = FALLBACK_TEMPLATES.get(lang_key, FALLBACK_TEMPLATES["English"])
     return {
         "reply": template.format(specialties=", ".join(specialties)),
         "suggested_specialties": specialties,
+        "needs_clarification": False,
     }
 
 
