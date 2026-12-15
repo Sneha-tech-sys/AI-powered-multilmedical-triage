@@ -4,21 +4,40 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Primary clinical teal — trust, hygiene, calm (WCAG AA on white from 600 up)
+        brand: {
+          50: "#EFF8F9",
+          100: "#D6EEF1",
+          200: "#AEDDE3",
+          300: "#76C3CD",
+          400: "#3BA3B2",
+          500: "#178696",
+          600: "#0B6E7C",
+          700: "#0A5865",
+          800: "#0C4752",
+          900: "#0D3B44",
+        },
+        // Deep navy for headings, dark bands and footer
+        ink: {
+          50: "#F4F7FA",
+          100: "#E6ECF2",
+          600: "#3B4F66",
+          700: "#24374D",
+          800: "#152A40",
+          900: "#0B1F33",
+          950: "#071526",
+        },
         medical: {
-          rose: "#E11D6C",
-          "rose-dark": "#BE185D",
-          "rose-light": "#FDF2F6",
-          "rose-soft": "#FFF5F8",
-          "rose-border": "#F5D0E0",
-          teal: "#E11D6C",
-          "teal-dark": "#BE185D",
-          "teal-light": "#FCE7F3",
           emergency: "#DC2626",
         },
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', "Poppins", "system-ui", "sans-serif"],
-        heading: ["Poppins", '"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+        sans: ['"Plus Jakarta Sans"', "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        heading: ['"Plus Jakarta Sans"', "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+      },
+      boxShadow: {
+        soft: "0 1px 2px rgba(11,31,51,0.04), 0 4px 16px rgba(11,31,51,0.06)",
+        lift: "0 2px 4px rgba(11,31,51,0.04), 0 12px 32px rgba(11,31,51,0.10)",
       },
     },
   },

@@ -136,14 +136,14 @@ export default function BodyMap() {
       className: `cursor-pointer outline-none transition-all duration-200 ${
         isActive ? "body-part-active" : ""
       }`,
-      stroke: isActive ? "#E11D6C" : "transparent",
+      stroke: isActive ? "#0B6E7C" : "transparent",
       strokeWidth: isActive ? 2.5 : 0,
-      fill: isActive ? "rgba(225, 29, 108, 0.28)" : "rgba(225, 29, 108, 0.01)",
+      fill: isActive ? "rgba(11, 110, 124, 0.28)" : "rgba(11, 110, 124, 0.01)",
     };
   };
 
   return (
-    <div className="bg-white border border-rose-100 rounded-2xl shadow-sm p-5 sm:p-6">
+    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6">
       <div className="flex items-center justify-between gap-2 mb-3">
         <div>
           <h3 className="font-heading font-semibold text-base text-slate-900">
@@ -153,7 +153,7 @@ export default function BodyMap() {
             Hover any body part to see its name &amp; conditions &bull; Click to start AI triage
           </p>
         </div>
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#E11D6C] bg-[#FDF2F6] px-2.5 py-1 rounded-full border border-rose-200 shrink-0">
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full border border-slate-200 shrink-0">
           <Info className="w-3.5 h-3.5" />
           11 Regions
         </span>
@@ -162,7 +162,7 @@ export default function BodyMap() {
       {/* Live Hovered Body Part Name Banner */}
       <div className="mb-2 h-8 flex items-center justify-center">
         {activePart ? (
-          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#FDF2F6] border border-rose-200 text-xs font-semibold text-[#E11D6C] shadow-sm transition-all duration-200">
+          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-brand-50 border border-slate-200 text-xs font-semibold text-brand-600 shadow-sm transition-all duration-200">
             <Activity className="w-3.5 h-3.5 animate-pulse" />
             <span>{activePart.name}</span>
           </div>
@@ -183,14 +183,14 @@ export default function BodyMap() {
               ? { top: activePart.tooltipPos.top, left: activePart.tooltipPos.left }
               : { top: "4%", left: "50%" }
           }
-          className={`pointer-events-none absolute z-20 w-44 sm:w-52 bg-white border border-rose-200 rounded-xl shadow-lg p-2.5 transition-all duration-200 ${
+          className={`pointer-events-none absolute z-20 w-44 sm:w-52 bg-white border border-slate-200 rounded-xl shadow-lg p-2.5 transition-all duration-200 ${
             activePart ? "opacity-100 scale-100" : "opacity-0 scale-95"
           }`}
         >
           {activePart && (
             <>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-heading font-semibold text-xs text-[#E11D6C]">
+                <span className="font-heading font-semibold text-xs text-brand-600">
                   {activePart.name}
                 </span>
                 <span className="text-[10px] text-slate-400">Click to ask AI</span>
@@ -222,8 +222,8 @@ export default function BodyMap() {
                 width="64"
                 height="64"
                 rx="12"
-                fill={activeId === "back" ? "rgba(225, 29, 108, 0.22)" : "#FFF5F8"}
-                stroke={activeId === "back" ? "#E11D6C" : "#FBCFE8"}
+                fill={activeId === "back" ? "rgba(11, 110, 124, 0.22)" : "#EFF8F9"}
+                stroke={activeId === "back" ? "#0B6E7C" : "#AEDDE3"}
                 strokeWidth={activeId === "back" ? 2.4 : 1.3}
               />
               <line
@@ -231,7 +231,7 @@ export default function BodyMap() {
                 y1="218"
                 x2="152"
                 y2="218"
-                stroke="#E11D6C"
+                stroke="#0B6E7C"
                 strokeDasharray="3 3"
                 strokeWidth="1.3"
                 opacity="0.7"
@@ -239,14 +239,14 @@ export default function BodyMap() {
               <path
                 d="M56 196 v44 M49 205 h14 M49 218 h14 M49 231 h14"
                 fill="none"
-                stroke="#E11D6C"
+                stroke="#0B6E7C"
                 strokeWidth="1.6"
               />
               <text
                 x="56"
                 y="264"
                 textAnchor="middle"
-                fill={activeId === "back" ? "#E11D6C" : "#64748B"}
+                fill={activeId === "back" ? "#0B6E7C" : "#64748B"}
                 stroke="none"
                 fontSize="11"
                 fontWeight="600"
@@ -286,8 +286,8 @@ export default function BodyMap() {
             <path
               d="M218 176 C214 168, 203 171, 203 181 C203 190, 218 202, 218 202 C218 202, 233 190, 233 181 C233 171, 222 168, 218 176 Z"
               {...regionProps("heart")}
-              fill={activeId === "heart" ? "rgba(225, 29, 108, 0.55)" : "rgba(225, 29, 108, 0.16)"}
-              stroke="#E11D6C"
+              fill={activeId === "heart" ? "rgba(11, 110, 124, 0.55)" : "rgba(11, 110, 124, 0.16)"}
+              stroke="#0B6E7C"
               strokeWidth={activeId === "heart" ? 2.5 : 1.5}
             />
 
@@ -316,7 +316,7 @@ export default function BodyMap() {
                 cx={part.center.x}
                 cy={part.center.y}
                 r={activeId === part.id ? 6 : 4}
-                fill={activeId === part.id ? "#E11D6C" : "rgba(225, 29, 108, 0.65)"}
+                fill={activeId === part.id ? "#0B6E7C" : "rgba(11, 110, 124, 0.65)"}
                 stroke="#FFFFFF"
                 strokeWidth="1.5"
                 pointerEvents="none"
@@ -330,7 +330,7 @@ export default function BodyMap() {
                 cy={activePart.center.y}
                 r="20"
                 fill="none"
-                stroke="#E11D6C"
+                stroke="#0B6E7C"
                 strokeWidth="2.2"
                 pointerEvents="none"
                 className="body-scan-ring"
@@ -341,7 +341,7 @@ export default function BodyMap() {
       </div>
 
       {/* Accessible Quick-Select Body Region Buttons */}
-      <div className="mt-3 pt-3 border-t border-rose-100">
+      <div className="mt-3 pt-3 border-t border-slate-200">
         <p className="text-[11px] font-medium text-slate-500 mb-2">Quick-select body region:</p>
         <div className="flex flex-wrap gap-1.5">
           {BODY_PARTS.map((part) => {
@@ -357,8 +357,8 @@ export default function BodyMap() {
                 onClick={() => handleSelect(part.id)}
                 className={`px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 ${
                   isActive
-                    ? "border-[#E11D6C] bg-[#E11D6C] text-white shadow-sm"
-                    : "border-rose-100 bg-[#FFF9FB] text-slate-700 hover:border-[#E11D6C] hover:text-[#E11D6C]"
+                    ? "border-brand-600 bg-brand-600 text-white shadow-sm"
+                    : "border-slate-200 bg-ink-50 text-slate-700 hover:border-brand-600 hover:text-brand-600"
                 }`}
               >
                 {part.name}

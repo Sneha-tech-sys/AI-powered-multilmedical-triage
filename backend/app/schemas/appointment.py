@@ -51,5 +51,6 @@ class AppointmentResponse(BaseModel):
     doctor: AppointmentDoctorSummary | None = None
     payment_status: str = "unpaid"
     fee: int = 0
+    video_room_url: str | None = None
 
     model_config = ConfigDict(from_attributes=True)

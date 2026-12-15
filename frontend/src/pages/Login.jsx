@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AuthLayout from "../components/AuthLayout";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { Lock, Mail } from "lucide-react";
@@ -55,10 +56,10 @@ export default function Login() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-14">
-      <div className="bg-white border border-rose-100 rounded-2xl shadow-sm p-6 sm:p-8">
+    <AuthLayout>
+      <div className="w-full max-w-md mx-auto">
         <div className="mb-6">
-          <h1 className="font-heading text-2xl font-bold text-slate-800">Patient Login</h1>
+          <h1 className="font-heading text-3xl font-extrabold text-ink-900">Patient Login</h1>
           <p className="text-sm text-slate-500 mt-1">
             Sign in to book appointments, manage schedules, and view medical records.
           </p>
@@ -77,7 +78,7 @@ export default function Login() {
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                 placeholder="patient@example.com"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+                className="w-full pl-9 pr-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
               />
             </div>
             {errors.email && <p className="text-xs text-[#DC2626] mt-1">{errors.email}</p>}
@@ -95,7 +96,7 @@ export default function Login() {
                 value={form.password}
                 onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                 placeholder="Enter your password"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+                className="w-full pl-9 pr-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
               />
             </div>
             {errors.password && <p className="text-xs text-[#DC2626] mt-1">{errors.password}</p>}
@@ -104,7 +105,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 rounded-full bg-[#E11D6C] text-white font-medium text-sm hover:bg-[#BE185D] disabled:opacity-60 transition-colors duration-200"
+            className="w-full py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 disabled:opacity-60 transition-colors duration-200"
           >
             {submitting ? "Signing in..." : "Login"}
           </button>
@@ -112,11 +113,11 @@ export default function Login() {
 
         <p className="mt-6 text-center text-sm text-slate-600">
           New to MediCare AI?{" "}
-          <Link to="/register" className="font-semibold text-[#E11D6C] hover:underline">
+          <Link to="/register" className="font-semibold text-brand-600 hover:underline">
             Create an account
           </Link>
         </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

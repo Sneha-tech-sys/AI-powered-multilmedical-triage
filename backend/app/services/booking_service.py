@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.utils.video import video_room_url
 from app.config import get_settings
 from app.database import SessionLocal
 from app.models.appointment import Appointment
@@ -167,6 +168,11 @@ def serialize_appointment(appointment: Appointment) -> AppointmentResponse:
         doctor=doctor_summary,
         payment_status=latest_payment.status if latest_payment else "unpaid",
         fee=appointment.doctor.fee if appointment.doctor else 0,
+        video_room_url=(
+            video_room_url(appointment.id)
+            if appointment.status not in ("cancelled", "completed")
+            else None
+        ),
     )
 
 

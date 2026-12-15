@@ -2,15 +2,15 @@ import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import { useToast } from "../context/ToastContext";
 
 const STYLES = {
-  success: "bg-white border-[#E11D6C] text-slate-800",
+  success: "bg-white border-brand-600 text-slate-800",
   error: "bg-white border-red-600 text-slate-800",
-  info: "bg-white border-rose-300 text-slate-800",
+  info: "bg-white border-brand-300 text-slate-800",
 };
 
 const ICONS = {
-  success: <CheckCircle2 className="w-5 h-5 text-[#E11D6C] shrink-0" />,
+  success: <CheckCircle2 className="w-5 h-5 text-brand-600 shrink-0" />,
   error: <AlertCircle className="w-5 h-5 text-[#DC2626] shrink-0" />,
-  info: <Info className="w-5 h-5 text-[#E11D6C] shrink-0" />,
+  info: <Info className="w-5 h-5 text-brand-600 shrink-0" />,
 };
 
 export default function ToastContainer() {
@@ -27,7 +27,7 @@ export default function ToastContainer() {
         <div
           key={toast.id}
           role="status"
-          className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl border-l-4 border border-rose-100 shadow-md transition-all duration-200 ${
+          className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl border-l-4 border border-slate-200 shadow-md transition-all duration-200 ${
             STYLES[toast.type] || STYLES.info
           }`}
         >

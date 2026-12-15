@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { AlertTriangle, RotateCcw, Send, ShieldAlert, User } from "lucide-react";
+import { AlertTriangle, Headphones, RotateCcw, Send, ShieldAlert, User, Volume2, VolumeX } from "lucide-react";
 import { useChat } from "../context/ChatContext";
+import { useSeniorMode } from "../context/SeniorModeContext";
+import { speakText, speechSupport, stopSpeaking, useSpeechRecognition } from "../hooks/useSpeech";
+import MicButton from "../components/MicButton";
 import AiGirlAvatar from "../components/AiGirlAvatar";
 import DoctorCard from "../components/DoctorCard";
 
@@ -27,8 +30,58 @@ export default function Chat() {
   } = useChat();
 
   const [input, setInput] = useState("");
+  const [handsFree, setHandsFree] = useState(false);
+  const [speakingId, setSpeakingId] = useState(null);
   const inputRef = useRef(null);
   const bottomRef = useRef(null);
+  const lastSpokenRef = useRef(null);
+  const { voiceReplies, toggleVoiceReplies, speechLang, setSpeechLang } = useSeniorMode();
+
+  const speech = useSpeechRecognition({
+    lang: speechLang,
+    onResult: (text) => {
+      setInput("");
+      sendMessage(text);
+    },
+  });
+
+  // Mark existing history as already spoken so only new replies are read aloud
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    lastSpokenRef.current = last?.id ?? null;
+    return () => stopSpeaking();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const speakMessage = (msg, thenListen = false) => {
+    setSpeakingId(msg.id);
+    speakText(msg.content, {
+      onEnd: () => {
+        setSpeakingId((cur) => (cur === msg.id ? null : cur));
+        if (thenListen) speech.start();
+      },
+    });
+  };
+
+  // Read new AI replies aloud; in hands-free mode, listen again afterwards
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== "assistant" || last.id === lastSpokenRef.current) return;
+    lastSpokenRef.current = last.id;
+    if (voiceReplies || handsFree) speakMessage(last, handsFree && last.urgency !== "high");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
+
+  const toggleHandsFree = () => {
+    if (handsFree) {
+      setHandsFree(false);
+      speech.stop();
+      stopSpeaking();
+    } else {
+      setHandsFree(true);
+      speech.start();
+    }
+  };
 
   useEffect(() => {
     const incoming = location.state?.prefilledPrompt || prefilledPrompt;
@@ -40,7 +93,9 @@ export default function Chat() {
   }, [location.state, prefilledPrompt, setPrefilledPrompt]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll only the message list, never the whole page
+    const list = bottomRef.current?.closest(".overflow-y-auto");
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [messages, sending]);
 
   const handleSubmit = async (e) => {
@@ -53,9 +108,9 @@ export default function Chat() {
 
   return (
     <div className="max-w-5xl mx-auto px-2.5 sm:px-6 lg:px-8 py-3 sm:py-8">
-      <div className="bg-white border border-rose-100 rounded-2xl shadow-sm overflow-hidden flex flex-col h-[calc(100dvh-11.5rem)] sm:h-[78vh] min-h-[420px] sm:min-h-[540px]">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col h-[calc(100dvh-11.5rem)] sm:h-[78vh] min-h-[420px] sm:min-h-[540px]">
         {/* Header Bar */}
-        <div className="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white">
+        <div className="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white">
           <div className="flex items-center gap-2.5 sm:gap-3">
             <AiGirlAvatar className="w-10 h-10 sm:w-12 sm:h-12 shrink-0" wave />
             <div className="min-w-0">
@@ -69,7 +124,7 @@ export default function Chat() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center rounded-full border border-rose-200 p-0.5 bg-[#FFF5F8] overflow-x-auto max-w-full">
+            <div className="inline-flex items-center rounded-full border border-slate-200 p-0.5 bg-brand-50 overflow-x-auto max-w-full">
               {LANGUAGES.map((lang) => (
                 <button
                   key={lang.key}
@@ -77,8 +132,8 @@ export default function Chat() {
                   onClick={() => changeLanguage(lang.key)}
                   className={`whitespace-nowrap px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition-colors duration-200 ${
                     language === lang.key
-                      ? "bg-[#E11D6C] text-white shadow-sm"
-                      : "text-slate-600 hover:text-[#E11D6C]"
+                      ? "bg-brand-600 text-white shadow-sm"
+                      : "text-slate-600 hover:text-brand-600"
                   }`}
                 >
                   {lang.key === "Auto" ? (
@@ -91,10 +146,37 @@ export default function Chat() {
                 </button>
               ))}
             </div>
+            <select
+              value={speechLang}
+              onChange={(e) => setSpeechLang(e.target.value)}
+              aria-label="Language the microphone listens in"
+              className="px-2.5 py-1 sm:py-1.5 rounded-full border border-slate-200 text-[11px] sm:text-xs font-medium text-slate-700 bg-white"
+            >
+              <option value="hi-IN">🎙 हिंदी / Hinglish</option>
+              <option value="en-IN">🎙 English</option>
+            </select>
+            {speechSupport.speak && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (voiceReplies) stopSpeaking();
+                  toggleVoiceReplies();
+                }}
+                aria-pressed={voiceReplies}
+                className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 sm:py-1.5 rounded-full border text-[11px] sm:text-xs font-medium transition-colors ${
+                  voiceReplies
+                    ? "border-brand-600 bg-brand-50 text-brand-700"
+                    : "border-slate-200 text-slate-700 hover:border-brand-600"
+                }`}
+              >
+                {voiceReplies ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                {voiceReplies ? "Voice on" : "Voice off"}
+              </button>
+            )}
             <button
               type="button"
               onClick={startNewChat}
-              className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 sm:py-1.5 rounded-full border border-rose-200 text-[11px] sm:text-xs font-medium text-slate-700 hover:border-[#E11D6C] hover:text-[#E11D6C] transition-colors"
+              className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 sm:py-1.5 rounded-full border border-slate-200 text-[11px] sm:text-xs font-medium text-slate-700 hover:border-brand-600 hover:text-brand-600 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               New Chat
@@ -114,7 +196,7 @@ export default function Chat() {
         )}
 
         {/* Messages Feed */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4 sm:space-y-5 bg-[#FFF9FB]">
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4 sm:space-y-5 bg-ink-50">
           {messages.map((msg) => (
             <div key={msg.id} className="space-y-3">
               <div
@@ -129,23 +211,35 @@ export default function Chat() {
                 <div
                   className={`max-w-[82%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
                     msg.role === "user"
-                      ? "bg-[#E11D6C] text-white rounded-br-sm shadow-sm"
-                      : "bg-white border border-rose-100 text-slate-800 rounded-bl-sm shadow-sm"
+                      ? "bg-brand-600 text-white rounded-br-sm shadow-sm"
+                      : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-sm"
                   }`}
                 >
                   {msg.content}
 
+                  {msg.role === "assistant" && speechSupport.speak && (
+                    <button
+                      type="button"
+                      onClick={() => (speakingId === msg.id ? (stopSpeaking(), setSpeakingId(null)) : speakMessage(msg))}
+                      className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-brand-600 hover:text-brand-800"
+                      aria-label={speakingId === msg.id ? "Stop reading aloud" : "Read this reply aloud"}
+                    >
+                      {speakingId === msg.id ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                      {speakingId === msg.id ? "Stop" : "Listen"}
+                    </button>
+                  )}
+
                   {msg.role === "assistant" &&
                     msg.suggested_specialties &&
                     msg.suggested_specialties.length > 0 && (
-                      <div className="mt-3 pt-2.5 border-t border-rose-100 flex flex-wrap items-center gap-1.5">
+                      <div className="mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap items-center gap-1.5">
                         <span className="text-[11px] font-medium text-slate-500">
                           Suggested Specialties:
                         </span>
                         {msg.suggested_specialties.map((spec) => (
                           <span
                             key={spec}
-                            className="px-2.5 py-0.5 rounded-full bg-[#FDF2F6] border border-rose-200 text-[#E11D6C] text-xs font-medium"
+                            className="px-2.5 py-0.5 rounded-full bg-brand-50 border border-slate-200 text-brand-600 text-xs font-medium"
                           >
                             {spec}
                           </span>
@@ -154,13 +248,13 @@ export default function Chat() {
                     )}
 
                   {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
-                    <details className="mt-2.5 pt-2 border-t border-rose-100 text-xs">
-                      <summary className="cursor-pointer font-medium text-[#E11D6C] select-none">
+                    <details className="mt-2.5 pt-2 border-t border-slate-200 text-xs">
+                      <summary className="cursor-pointer font-medium text-brand-600 select-none">
                         📚 Sources ({msg.sources.length})
                       </summary>
                       <ul className="mt-2 space-y-1.5 text-slate-600">
                         {msg.sources.map((src, idx) => (
-                          <li key={idx} className="bg-[#FFF5F8] rounded-lg p-2 border border-rose-100">
+                          <li key={idx} className="bg-brand-50 rounded-lg p-2 border border-slate-200">
                             <span className="font-semibold text-slate-800">{src.source}: </span>
                             <span>{src.snippet}</span>
                           </li>
@@ -171,7 +265,7 @@ export default function Chat() {
                 </div>
 
                 {msg.role === "user" && (
-                  <div className="w-8 h-8 rounded-full bg-rose-100 text-[#E11D6C] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center shrink-0 mt-0.5">
                     <User className="w-4 h-4" />
                   </div>
                 )}
@@ -198,10 +292,10 @@ export default function Chat() {
           {sending && (
             <div className="flex items-start gap-3">
               <AiGirlAvatar className="w-9 h-9 shrink-0" wave={false} />
-              <div className="bg-white border border-rose-100 rounded-2xl px-4 py-3 shadow-sm flex items-center gap-1.5">
-                <span className="w-2 h-2 bg-[#E11D6C] rounded-full animate-bounce" />
-                <span className="w-2 h-2 bg-[#E11D6C] rounded-full animate-bounce [animation-delay:150ms]" />
-                <span className="w-2 h-2 bg-[#E11D6C] rounded-full animate-bounce [animation-delay:300ms]" />
+              <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex items-center gap-1.5">
+                <span className="w-2 h-2 bg-brand-600 rounded-full animate-bounce" />
+                <span className="w-2 h-2 bg-brand-600 rounded-full animate-bounce [animation-delay:150ms]" />
+                <span className="w-2 h-2 bg-brand-600 rounded-full animate-bounce [animation-delay:300ms]" />
               </div>
             </div>
           )}
@@ -210,26 +304,65 @@ export default function Chat() {
         </div>
 
         {/* Disclaimer + Input Bar */}
-        <div className="bg-white border-t border-rose-100 p-3 sm:p-4 space-y-2">
+        <div className="bg-white border-t border-slate-200 p-3 sm:p-4 space-y-2">
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <ShieldAlert className="w-3.5 h-3.5 text-[#E11D6C] shrink-0" />
+            <ShieldAlert className="w-3.5 h-3.5 text-brand-600 shrink-0" />
             <span>
               Triage guidance only — not a medical diagnosis. Always consult a licensed physician.
             </span>
           </div>
+          {(speech.listening || speech.error || handsFree) && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`text-xs sm:text-sm rounded-xl px-3 py-2 ${
+                speech.error ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"
+              }`}
+            >
+              {speech.error
+                ? speech.error
+                : speech.listening
+                ? `🎙 Sun rahi hoon… ${speech.interim || "boliye"}`
+                : speakingId
+                ? "🔊 Jawab bol rahi hoon… (hands-free mode on)"
+                : sending
+                ? "⏳ Soch rahi hoon…"
+                : "Hands-free mode on — tap the headphones to stop."}
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="flex items-center gap-2 sm:gap-2.5">
+            <MicButton
+              listening={speech.listening}
+              supported={speech.supported}
+              onClick={speech.toggle}
+              disabled={sending}
+            />
+            {speech.supported && (
+              <button
+                type="button"
+                onClick={toggleHandsFree}
+                aria-pressed={handsFree}
+                title="Hands-free conversation: speak, listen to the reply, speak again"
+                aria-label="Hands-free conversation mode"
+                className={`hidden sm:inline-flex shrink-0 w-11 h-11 sm:w-12 sm:h-12 items-center justify-center rounded-full border transition-colors ${
+                  handsFree ? "bg-ink-900 border-ink-900 text-white" : "border-slate-200 text-slate-600 hover:border-brand-600"
+                }`}
+              >
+                <Headphones className="w-5 h-5" />
+              </button>
+            )}
             <input
               ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Describe your symptoms in any language..."
-              className="flex-1 min-w-0 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+              placeholder="Type, or tap the mic and speak…"
+              className="flex-1 min-w-0 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
             />
             <button
               type="submit"
               disabled={!input.trim() || sending}
-              className="shrink-0 inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-full bg-[#E11D6C] text-white text-sm font-medium hover:bg-[#BE185D] disabled:opacity-50 transition-colors duration-200"
+              className="shrink-0 inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-full bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-50 transition-colors duration-200"
             >
               <span>Send</span>
               <Send className="w-4 h-4" />

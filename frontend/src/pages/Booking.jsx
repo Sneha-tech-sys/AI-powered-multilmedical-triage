@@ -140,7 +140,7 @@ export default function Booking() {
   if (loadingDoctor) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-10">
-        <div className="bg-white border border-rose-100 rounded-lg p-8 animate-pulse h-64" />
+        <div className="bg-white border border-slate-200 rounded-lg p-8 animate-pulse h-64" />
       </div>
     );
   }
@@ -163,8 +163,8 @@ export default function Booking() {
       </div>
 
       {/* Step 1: Doctor Summary */}
-      <section className="bg-white border border-rose-100 rounded-lg shadow-sm p-5">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#E11D6C] mb-3">
+      <section className="bg-white border border-slate-200 rounded-lg shadow-sm p-5">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-600 mb-3">
           <CheckCircle2 className="w-4 h-4" />
           <span>Step 1 &mdash; Selected Specialist</span>
         </div>
@@ -173,11 +173,11 @@ export default function Booking() {
             <img
               src={doctor.photo_url}
               alt={doctor.name}
-              className="w-16 h-16 rounded-lg object-cover object-top bg-white border border-rose-100"
+              className="w-16 h-16 rounded-lg object-cover object-top bg-white border border-slate-200"
             />
             <div>
               <h2 className="font-heading font-semibold text-lg text-slate-800">{doctor.name}</h2>
-              <p className="text-sm text-[#E11D6C] font-medium">{doctor.specialty}</p>
+              <p className="text-sm text-brand-600 font-medium">{doctor.specialty}</p>
               <p className="text-xs text-slate-500">{doctor.hospital}</p>
             </div>
           </div>
@@ -191,8 +191,8 @@ export default function Booking() {
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 space-y-6">
           {/* Step 2: Date & Time Slots */}
-          <section className="bg-white border border-rose-100 rounded-lg shadow-sm p-5 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#E11D6C]">
+          <section className="bg-white border border-slate-200 rounded-lg shadow-sm p-5 space-y-4">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-600">
               <Calendar className="w-4 h-4" />
               <span>Step 2 &mdash; Select Date &amp; Time Slot (Next 14 Days)</span>
             </div>
@@ -213,8 +213,8 @@ export default function Booking() {
                     }}
                     className={`shrink-0 px-3 py-2 rounded-lg border text-center min-w-[74px] transition-colors ${
                       isSelected
-                        ? "bg-[#E11D6C] text-white border-[#E11D6C]"
-                        : "bg-gray-50 text-slate-700 border-rose-100 hover:border-[#E11D6C]"
+                        ? "bg-brand-600 text-white border-brand-600"
+                        : "bg-gray-50 text-slate-700 border-slate-200 hover:border-brand-600"
                     }`}
                   >
                     <span className="block text-[11px] opacity-80">{weekday}</span>
@@ -229,7 +229,7 @@ export default function Booking() {
 
             <div>
               <p className="text-xs font-medium text-slate-600 mb-2 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#E11D6C]" />
+                <Clock className="w-3.5 h-3.5 text-brand-600" />
                 Available Time Slots
               </p>
               {loadingSlots ? (
@@ -250,10 +250,10 @@ export default function Booking() {
                         onClick={() => setSelectedSlot(slot.start_time)}
                         className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors ${
                           slot.is_booked
-                            ? "bg-gray-100 text-slate-400 border-rose-100 cursor-not-allowed line-through"
+                            ? "bg-gray-100 text-slate-400 border-slate-200 cursor-not-allowed line-through"
                             : isPicked
-                            ? "bg-[#E11D6C] text-white border-[#E11D6C]"
-                            : "bg-white text-slate-700 border-rose-100 hover:border-[#E11D6C] hover:text-[#E11D6C]"
+                            ? "bg-brand-600 text-white border-brand-600"
+                            : "bg-white text-slate-700 border-slate-200 hover:border-brand-600 hover:text-brand-600"
                         }`}
                       >
                         {slot.start_time}
@@ -262,7 +262,7 @@ export default function Booking() {
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-slate-500 bg-gray-50 border border-rose-100 rounded-lg p-3">
+                <p className="text-xs text-slate-500 bg-gray-50 border border-slate-200 rounded-lg p-3">
                   Doctor is unavailable on this date. Please select another day.
                 </p>
               )}
@@ -273,8 +273,8 @@ export default function Booking() {
           </section>
 
           {/* Step 3: Patient Details */}
-          <section className="bg-white border border-rose-100 rounded-lg shadow-sm p-5 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#E11D6C]">
+          <section className="bg-white border border-slate-200 rounded-lg shadow-sm p-5 space-y-4">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-600">
               <User className="w-4 h-4" />
               <span>Step 3 &mdash; Patient Details</span>
             </div>
@@ -288,7 +288,7 @@ export default function Booking() {
                   type="text"
                   value={user?.full_name || ""}
                   disabled
-                  className="w-full px-3 py-2 rounded-lg border border-rose-100 bg-gray-50 text-sm text-slate-600"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-gray-50 text-sm text-slate-600"
                 />
               </div>
               <div>
@@ -303,7 +303,7 @@ export default function Booking() {
                   value={form.patient_age}
                   onChange={(e) => setForm((f) => ({ ...f, patient_age: e.target.value }))}
                   placeholder="e.g. 29"
-                  className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm focus:outline-none focus:border-[#E11D6C]"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
                 />
                 {errors.patient_age && (
                   <p className="text-xs text-[#DC2626] mt-1">{errors.patient_age}</p>
@@ -317,7 +317,7 @@ export default function Booking() {
                   id="patient-gender"
                   value={form.patient_gender}
                   onChange={(e) => setForm((f) => ({ ...f, patient_gender: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm bg-white focus:outline-none focus:border-[#E11D6C]"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:border-brand-600"
                 >
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
@@ -339,7 +339,7 @@ export default function Booking() {
                 value={form.reason}
                 onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
                 placeholder="e.g. Persistent chest tightness / Follow-up consultation"
-                className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm focus:outline-none focus:border-[#E11D6C]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
               />
               {errors.reason && <p className="text-xs text-[#DC2626] mt-1">{errors.reason}</p>}
             </div>
@@ -354,7 +354,7 @@ export default function Booking() {
                 value={form.notes}
                 onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                 placeholder="Mention duration, severity, or ongoing medications..."
-                className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm focus:outline-none focus:border-[#E11D6C]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
               />
             </div>
           </section>
@@ -362,8 +362,8 @@ export default function Booking() {
 
         {/* Step 4: Summary Card */}
         <aside className="lg:col-span-4">
-          <div className="bg-white border border-rose-100 rounded-lg shadow-sm p-5 sticky top-24 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#E11D6C]">
+          <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-5 sticky top-24 space-y-4">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-600">
               <FileText className="w-4 h-4" />
               <span>Step 4 &mdash; Booking Summary</span>
             </div>
@@ -395,7 +395,7 @@ export default function Booking() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 rounded-lg bg-[#E11D6C] text-white font-medium text-sm hover:bg-[#BE185D] disabled:opacity-60 transition-colors"
+              className="w-full py-2.5 rounded-lg bg-brand-600 text-white font-medium text-sm hover:bg-brand-700 disabled:opacity-60 transition-colors"
             >
               {submitting ? "Reserving Slot..." : "Proceed to Payment"}
             </button>

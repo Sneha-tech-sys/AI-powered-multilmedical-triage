@@ -7,8 +7,8 @@ export default function AiGirlAvatar({ className = "w-14 h-14", wave = true }) {
     >
       <defs>
         <linearGradient id="aiBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FFF0F6" />
-          <stop offset="100%" stopColor="#FCE7F3" />
+          <stop offset="0%" stopColor="#EFF8F9" />
+          <stop offset="100%" stopColor="#D6EEF1" />
         </linearGradient>
         <linearGradient id="aiCoatGrad" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#FFFFFF" />
@@ -21,7 +21,7 @@ export default function AiGirlAvatar({ className = "w-14 h-14", wave = true }) {
       </defs>
 
       {/* Soft circular backdrop */}
-      <circle cx="60" cy="60" r="54" fill="url(#aiBgGrad)" stroke="#F9A8D4" strokeWidth="2.5" />
+      <circle cx="60" cy="60" r="54" fill="url(#aiBgGrad)" stroke="#76C3CD" strokeWidth="2.5" />
 
       {/* Back hair */}
       <path
@@ -33,10 +33,10 @@ export default function AiGirlAvatar({ className = "w-14 h-14", wave = true }) {
       <path
         d="M27 104 C29 84, 42 76, 60 76 C78 76, 91 84, 93 104 Z"
         fill="url(#aiCoatGrad)"
-        stroke="#FBCFE8"
+        stroke="#AEDDE3"
         strokeWidth="1.5"
       />
-      <path d="M51 77 L60 95 L69 77 Z" fill="#E11D6C" />
+      <path d="M51 77 L60 95 L69 77 Z" fill="#0B6E7C" />
       {/* Coat lapels */}
       <path d="M47 77 L56 95 L48 92 Z" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
       <path d="M73 77 L64 95 L72 92 Z" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
@@ -45,11 +45,11 @@ export default function AiGirlAvatar({ className = "w-14 h-14", wave = true }) {
       <path
         d="M44 78 C44 90, 52 95, 60 95 C68 95, 76 90, 76 78"
         fill="none"
-        stroke="#BE185D"
+        stroke="#0A5865"
         strokeWidth="2.5"
         strokeLinecap="round"
       />
-      <circle cx="60" cy="98" r="3.5" fill="#E11D6C" stroke="#FFFFFF" strokeWidth="1.2" />
+      <circle cx="60" cy="98" r="3.5" fill="#0B6E7C" stroke="#FFFFFF" strokeWidth="1.2" />
 
       {/* Neck */}
       <rect x="54" y="67" width="12" height="12" rx="5" fill="#F6C8B6" />
@@ -58,8 +58,8 @@ export default function AiGirlAvatar({ className = "w-14 h-14", wave = true }) {
       <ellipse cx="60" cy="51" rx="20" ry="22" fill="#FCD7C7" />
 
       {/* Soft rosy cheeks */}
-      <ellipse cx="47" cy="56" rx="4" ry="2.2" fill="#FDA4AF" opacity="0.55" />
-      <ellipse cx="73" cy="56" rx="4" ry="2.2" fill="#FDA4AF" opacity="0.55" />
+      <ellipse cx="47" cy="56" rx="4" ry="2.2" fill="#76C3CD" opacity="0.55" />
+      <ellipse cx="73" cy="56" rx="4" ry="2.2" fill="#76C3CD" opacity="0.55" />
 
       {/* Front hair bangs & side strands */}
       <path
@@ -70,11 +70,11 @@ export default function AiGirlAvatar({ className = "w-14 h-14", wave = true }) {
       <path
         d="M39 40 C46 27, 74 27, 81 40"
         fill="none"
-        stroke="#E11D6C"
+        stroke="#0B6E7C"
         strokeWidth="3.5"
         strokeLinecap="round"
       />
-      <circle cx="75" cy="31" r="4.5" fill="#E11D6C" stroke="#FFFFFF" strokeWidth="1.2" />
+      <circle cx="75" cy="31" r="4.5" fill="#0B6E7C" stroke="#FFFFFF" strokeWidth="1.2" />
 
       {/* Blinking eyes */}
       <g className="animate-ai-blink">
@@ -88,7 +88,7 @@ export default function AiGirlAvatar({ className = "w-14 h-14", wave = true }) {
       <path
         d="M54 60 Q60 65.5 66 60"
         fill="none"
-        stroke="#9F1239"
+        stroke="#0C4752"
         strokeWidth="2.2"
         strokeLinecap="round"
       />
@@ -115,7 +115,7 @@ export default function AiGirlAvatar({ className = "w-14 h-14", wave = true }) {
         <path
           d="M84 85 L97 70"
           fill="none"
-          stroke="#FBCFE8"
+          stroke="#AEDDE3"
           strokeWidth="1.2"
           strokeLinecap="round"
         />
@@ -132,7 +132,7 @@ export default function AiGirlAvatar({ className = "w-14 h-14", wave = true }) {
           <path
             d="M110 50 Q114 55 111 61"
             fill="none"
-            stroke="#E11D6C"
+            stroke="#0B6E7C"
             strokeWidth="1.8"
             strokeLinecap="round"
           />

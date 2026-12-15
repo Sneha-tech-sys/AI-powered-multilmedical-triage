@@ -8,6 +8,7 @@ import {
   IndianRupee,
   MessageSquare,
   User,
+  Video,
   X,
 } from "lucide-react";
 import api, { extractErrorMessage } from "../services/api";
@@ -24,7 +25,7 @@ const TABS = [
 
 const STATUS_BADGE = {
   pending: "bg-amber-50 text-amber-700 border-amber-200",
-  confirmed: "bg-[#FDF2F6] text-[#E11D6C] border-rose-200",
+  confirmed: "bg-brand-50 text-brand-600 border-slate-200",
   completed: "bg-slate-100 text-slate-700 border-slate-200",
   cancelled: "bg-red-50 text-[#DC2626] border-red-200",
 };
@@ -212,7 +213,7 @@ export default function Dashboard() {
         </div>
         <Link
           to="/doctors"
-          className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#E11D6C] text-white text-sm font-medium hover:bg-[#BE185D] transition-colors"
+          className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition-colors"
         >
           + Book New Appointment
         </Link>
@@ -220,42 +221,42 @@ export default function Dashboard() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-rose-100 rounded-lg p-5 shadow-sm flex items-center justify-between">
+        <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500 uppercase">Total Appointments</p>
             <p className="font-heading text-2xl font-bold text-slate-800 mt-1">{stats.total}</p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-[#FDF2F6] text-[#E11D6C] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
             <Calendar className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white border border-rose-100 rounded-lg p-5 shadow-sm flex items-center justify-between">
+        <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500 uppercase">Upcoming</p>
-            <p className="font-heading text-2xl font-bold text-[#E11D6C] mt-1">{stats.upcoming}</p>
+            <p className="font-heading text-2xl font-bold text-brand-600 mt-1">{stats.upcoming}</p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-[#FDF2F6] text-[#E11D6C] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
             <CalendarClock className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white border border-rose-100 rounded-lg p-5 shadow-sm flex items-center justify-between">
+        <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500 uppercase">Total Spent</p>
             <p className="font-heading text-2xl font-bold text-slate-800 mt-1">
               &#8377;{stats.totalSpent}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-[#FDF2F6] text-[#E11D6C] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
             <IndianRupee className="w-5 h-5" />
           </div>
         </div>
       </div>
 
       {/* Tabs Navigation */}
-      <div className="bg-white border border-rose-100 rounded-lg shadow-sm overflow-hidden">
-        <div className="border-b border-rose-100 flex overflow-x-auto">
+      <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+        <div className="border-b border-slate-200 flex overflow-x-auto">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -266,7 +267,7 @@ export default function Dashboard() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`inline-flex items-center gap-2 px-5 py-3.5 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
                   active
-                    ? "border-[#E11D6C] text-[#E11D6C] bg-[#FDF2F6]/70"
+                    ? "border-brand-600 text-brand-600 bg-brand-50/70"
                     : "border-transparent text-slate-600 hover:text-slate-800"
                 }`}
               >
@@ -291,7 +292,7 @@ export default function Dashboard() {
                   <p className="text-sm text-slate-500">You have no appointments yet.</p>
                   <Link
                     to="/doctors"
-                    className="inline-block mt-3 text-sm font-semibold text-[#E11D6C] hover:underline"
+                    className="inline-block mt-3 text-sm font-semibold text-brand-600 hover:underline"
                   >
                     Browse Verified Doctors
                   </Link>
@@ -300,7 +301,7 @@ export default function Dashboard() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-rose-100 text-xs uppercase text-slate-500">
+                      <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
                         <th className="py-3 pr-4">Doctor</th>
                         <th className="py-3 pr-4">Date</th>
                         <th className="py-3 pr-4">Time</th>
@@ -317,7 +318,7 @@ export default function Dashboard() {
                           <tr key={appt.id}>
                             <td className="py-3.5 pr-4">
                               <p className="font-medium text-slate-800">{appt.doctor?.name}</p>
-                              <p className="text-xs text-[#E11D6C]">{appt.doctor?.specialty}</p>
+                              <p className="text-xs text-brand-600">{appt.doctor?.specialty}</p>
                             </td>
                             <td className="py-3.5 pr-4 whitespace-nowrap">
                               {appt.appointment_date}
@@ -340,7 +341,7 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 onClick={() => setViewingAppt(appt)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-100 text-xs text-slate-700 hover:border-[#E11D6C]"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-xs text-slate-700 hover:border-brand-600"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 View
@@ -348,16 +349,27 @@ export default function Dashboard() {
                               {appt.status === "pending" && appt.payment_status !== "success" && (
                                 <Link
                                   to={`/payment/${appt.id}`}
-                                  className="inline-block px-2.5 py-1 rounded bg-[#E11D6C] text-white text-xs font-medium hover:bg-[#BE185D]"
+                                  className="inline-block px-2.5 py-1 rounded bg-brand-600 text-white text-xs font-medium hover:bg-brand-700"
                                 >
                                   Pay
                                 </Link>
+                              )}
+                              {appt.video_room_url && appt.status === "confirmed" && (
+                                <a
+                                  href={appt.video_room_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-ink-900 text-white text-xs font-medium hover:bg-ink-800"
+                                >
+                                  <Video className="w-3.5 h-3.5" />
+                                  Video
+                                </a>
                               )}
                               {appt.status !== "cancelled" && appt.status !== "completed" && (
                                 <button
                                   type="button"
                                   onClick={() => openReschedule(appt)}
-                                  className="px-2.5 py-1 rounded border border-rose-100 text-xs text-slate-700 hover:border-[#E11D6C]"
+                                  className="px-2.5 py-1 rounded border border-slate-200 text-xs text-slate-700 hover:border-brand-600"
                                 >
                                   Reschedule
                                 </button>
@@ -399,7 +411,7 @@ export default function Dashboard() {
                     onChange={(e) =>
                       setProfileForm((f) => ({ ...f, full_name: e.target.value }))
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm focus:outline-none focus:border-[#E11D6C]"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
                   />
                 </div>
                 <div>
@@ -409,7 +421,7 @@ export default function Dashboard() {
                     required
                     value={profileForm.phone}
                     onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm focus:outline-none focus:border-[#E11D6C]"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
                   />
                 </div>
               </div>
@@ -423,7 +435,7 @@ export default function Dashboard() {
                     max="120"
                     value={profileForm.age}
                     onChange={(e) => setProfileForm((f) => ({ ...f, age: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm focus:outline-none focus:border-[#E11D6C]"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
                   />
                 </div>
                 <div>
@@ -431,7 +443,7 @@ export default function Dashboard() {
                   <select
                     value={profileForm.gender}
                     onChange={(e) => setProfileForm((f) => ({ ...f, gender: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm bg-white focus:outline-none focus:border-[#E11D6C]"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:border-brand-600"
                   >
                     <option value="">Select</option>
                     <option value="Male">Male</option>
@@ -448,14 +460,14 @@ export default function Dashboard() {
                   value={profileForm.address}
                   onChange={(e) => setProfileForm((f) => ({ ...f, address: e.target.value }))}
                   placeholder="Street, City, State"
-                  className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm focus:outline-none focus:border-[#E11D6C]"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={savingProfile}
-                className="px-5 py-2.5 rounded-lg bg-[#E11D6C] text-white text-sm font-medium hover:bg-[#BE185D] disabled:opacity-60"
+                className="px-5 py-2.5 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-60"
               >
                 {savingProfile ? "Saving..." : "Save Profile"}
               </button>
@@ -471,7 +483,7 @@ export default function Dashboard() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-rose-100 text-xs uppercase text-slate-500">
+                      <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
                         <th className="py-3 pr-4">Transaction ID</th>
                         <th className="py-3 pr-4">Doctor</th>
                         <th className="py-3 pr-4">Appointment Date</th>
@@ -496,7 +508,7 @@ export default function Dashboard() {
                             <span
                               className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium capitalize border ${
                                 pay.status === "success"
-                                  ? "bg-[#FDF2F6] text-[#E11D6C] border-rose-200"
+                                  ? "bg-brand-50 text-brand-600 border-slate-200"
                                   : "bg-amber-50 text-amber-700 border-amber-200"
                               }`}
                             >
@@ -524,11 +536,11 @@ export default function Dashboard() {
                 chatSessions.map((sess) => (
                   <div
                     key={sess.id}
-                    className="p-4 rounded-lg border border-rose-100 bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 rounded-lg border border-slate-200 bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="px-2 py-0.5 rounded bg-[#FDF2F6] border border-rose-200 text-[#E11D6C] text-xs font-medium">
+                        <span className="px-2 py-0.5 rounded bg-brand-50 border border-slate-200 text-brand-600 text-xs font-medium">
                           {sess.language}
                         </span>
                         <span className="text-xs text-slate-500">
@@ -541,7 +553,7 @@ export default function Dashboard() {
                     <button
                       type="button"
                       onClick={() => handleOpenChatSession(sess.id)}
-                      className="shrink-0 px-3.5 py-1.5 rounded-lg bg-[#E11D6C] text-white text-xs font-medium hover:bg-[#BE185D]"
+                      className="shrink-0 px-3.5 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-medium hover:bg-brand-700"
                     >
                       Open Conversation
                     </button>
@@ -556,7 +568,7 @@ export default function Dashboard() {
       {/* View Appointment Modal */}
       {viewingAppt && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-rose-100 rounded-lg shadow-lg max-w-md w-full p-6 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-lg shadow-lg max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-heading font-semibold text-lg text-slate-800">
                 Appointment Details
@@ -599,7 +611,7 @@ export default function Dashboard() {
       {/* Reschedule Modal */}
       {rescheduleAppt && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-rose-100 rounded-lg shadow-lg max-w-md w-full p-6 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-lg shadow-lg max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-heading font-semibold text-lg text-slate-800">
                 Reschedule Appointment
@@ -619,7 +631,7 @@ export default function Dashboard() {
                 value={rescheduleDate}
                 min={new Date().toISOString().split("T")[0]}
                 onChange={(e) => handleRescheduleDateChange(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-rose-100 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
               />
             </div>
             <div>
@@ -637,8 +649,8 @@ export default function Dashboard() {
                       slot.is_booked
                         ? "bg-gray-100 text-slate-400 cursor-not-allowed"
                         : rescheduleSlot === slot.start_time
-                        ? "bg-[#E11D6C] text-white border-[#E11D6C]"
-                        : "border-rose-100 text-slate-700 hover:border-[#E11D6C]"
+                        ? "bg-brand-600 text-white border-brand-600"
+                        : "border-slate-200 text-slate-700 hover:border-brand-600"
                     }`}
                   >
                     {slot.start_time}
@@ -653,7 +665,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setRescheduleAppt(null)}
-                className="px-4 py-2 rounded-lg border border-rose-100 text-sm text-slate-700"
+                className="px-4 py-2 rounded-lg border border-slate-200 text-sm text-slate-700"
               >
                 Cancel
               </button>
@@ -661,7 +673,7 @@ export default function Dashboard() {
                 type="button"
                 disabled={!rescheduleSlot || rescheduling}
                 onClick={submitReschedule}
-                className="px-4 py-2 rounded-lg bg-[#E11D6C] text-white text-sm font-medium disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium disabled:opacity-50"
               >
                 {rescheduling ? "Updating..." : "Confirm Reschedule"}
               </button>

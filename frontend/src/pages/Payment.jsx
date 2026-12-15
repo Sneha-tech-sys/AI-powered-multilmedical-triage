@@ -128,7 +128,7 @@ export default function Payment() {
             email: user?.email || "",
             contact: user?.phone || "",
           },
-          theme: { color: "#E11D6C" },
+          theme: { color: "#0B6E7C" },
           handler: async (rzpResponse) => {
             try {
               await api.post("/api/payments/verify", {
@@ -210,7 +210,7 @@ export default function Payment() {
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-10">
-        <div className="bg-white border border-rose-100 rounded-2xl p-8 animate-pulse h-64" />
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 animate-pulse h-64" />
       </div>
     );
   }
@@ -237,11 +237,11 @@ export default function Payment() {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Appointment Summary */}
         <div className="md:col-span-5">
-          <div className="bg-white border border-rose-100 rounded-2xl shadow-sm p-5 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4">
             <h2 className="font-heading font-semibold text-base text-slate-900">
               Appointment Summary
             </h2>
-            <div className="space-y-2.5 text-sm border-t border-b border-rose-50 py-4">
+            <div className="space-y-2.5 text-sm border-t border-b border-slate-100 py-4">
               <div className="flex justify-between">
                 <span className="text-slate-500">Doctor</span>
                 <span className="font-medium text-slate-800">
@@ -250,7 +250,7 @@ export default function Payment() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Specialty</span>
-                <span className="text-[#E11D6C] font-medium">{appointment.doctor?.specialty}</span>
+                <span className="text-brand-600 font-medium">{appointment.doctor?.specialty}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Date</span>
@@ -270,13 +270,13 @@ export default function Payment() {
 
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-slate-600">Consultation Fee</span>
-              <span className="font-heading text-2xl font-bold text-[#E11D6C]">
+              <span className="font-heading text-2xl font-bold text-brand-600">
                 &#8377;{appointment.fee}
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-slate-500 bg-[#FFF5F8] border border-rose-100 rounded-xl p-3">
-              <ShieldCheck className="w-4 h-4 text-[#E11D6C] shrink-0" />
+            <div className="flex items-center gap-2 text-xs text-slate-500 bg-brand-50 border border-slate-200 rounded-xl p-3">
+              <ShieldCheck className="w-4 h-4 text-brand-600 shrink-0" />
               <span>Razorpay Test Mode: Use test UPI/card details — no real money charged.</span>
             </div>
           </div>
@@ -285,15 +285,15 @@ export default function Payment() {
         {/* Razorpay Checkout + Sandbox Card Fallback */}
         <div className="md:col-span-7 space-y-5">
           {/* Primary Razorpay Gateway Card */}
-          <div className="bg-white border border-rose-200 rounded-2xl shadow-sm p-6 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Wallet className="w-5 h-5 text-[#E11D6C]" />
+                <Wallet className="w-5 h-5 text-brand-600" />
                 <h2 className="font-heading font-semibold text-base text-slate-900">
                   Razorpay Checkout
                 </h2>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FDF2F6] text-[#E11D6C] border border-rose-200">
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-600 border border-slate-200">
                 Test Mode Active
               </span>
             </div>
@@ -304,7 +304,7 @@ export default function Payment() {
               type="button"
               onClick={handleRazorpayCheckout}
               disabled={payingRazorpay}
-              className="w-full py-3 rounded-full bg-[#E11D6C] text-white font-semibold text-sm hover:bg-[#BE185D] disabled:opacity-60 transition-colors flex items-center justify-center gap-2 shadow-sm"
+              className="w-full py-3 rounded-full bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 shadow-sm"
             >
               <Lock className="w-4 h-4" />
               <span>
@@ -316,10 +316,10 @@ export default function Payment() {
           </div>
 
           {/* Secondary Sandbox Card Form */}
-          <div className="bg-white border border-rose-100 rounded-2xl shadow-sm p-6">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-[#E11D6C]" />
+                <CreditCard className="w-5 h-5 text-brand-600" />
                 <h2 className="font-heading font-semibold text-base text-slate-900">
                   Direct Card (Sandbox Fallback)
                 </h2>
@@ -327,7 +327,7 @@ export default function Payment() {
               <button
                 type="button"
                 onClick={fillSandboxCard}
-                className="text-xs font-medium text-[#E11D6C] hover:underline"
+                className="text-xs font-medium text-brand-600 hover:underline"
               >
                 Fill Sandbox Test Card
               </button>
@@ -347,7 +347,7 @@ export default function Payment() {
                   value={form.card_holder}
                   onChange={(e) => setForm((f) => ({ ...f, card_holder: e.target.value }))}
                   placeholder="Ananya Verma"
-                  className="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
                 />
                 {errors.card_holder && (
                   <p className="text-xs text-[#DC2626] mt-1">{errors.card_holder}</p>
@@ -370,7 +370,7 @@ export default function Payment() {
                     setForm((f) => ({ ...f, card_number: formatCardNumber(e.target.value) }))
                   }
                   placeholder="4111 1111 1111 1111"
-                  className="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm tracking-wider focus:outline-none focus:border-[#E11D6C]"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm tracking-wider focus:outline-none focus:border-brand-600"
                 />
                 {errors.card_number && (
                   <p className="text-xs text-[#DC2626] mt-1">{errors.card_number}</p>
@@ -392,7 +392,7 @@ export default function Payment() {
                     value={form.expiry}
                     onChange={(e) => setForm((f) => ({ ...f, expiry: e.target.value }))}
                     placeholder="12/28"
-                    className="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
                   />
                   {errors.expiry && (
                     <p className="text-xs text-[#DC2626] mt-1">{errors.expiry}</p>
@@ -415,7 +415,7 @@ export default function Payment() {
                       setForm((f) => ({ ...f, cvv: e.target.value.replace(/\D/g, "") }))
                     }
                     placeholder="123"
-                    className="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
                   />
                   {errors.cvv && <p className="text-xs text-[#DC2626] mt-1">{errors.cvv}</p>}
                 </div>
@@ -424,7 +424,7 @@ export default function Payment() {
               <button
                 type="submit"
                 disabled={paying}
-                className="w-full mt-2 py-2.5 rounded-full border border-rose-200 text-slate-700 font-medium text-sm hover:border-[#E11D6C] hover:text-[#E11D6C] disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
+                className="w-full mt-2 py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm hover:border-brand-600 hover:text-brand-600 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
               >
                 <Lock className="w-4 h-4" />
                 <span>{paying ? "Processing..." : `Pay ₹${appointment.fee} (Sandbox Card)`}</span>

@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import asc, desc
 from sqlalchemy.orm import Session, joinedload
 
+from app.utils.video import video_room_url
 from app.database import get_db
 from app.models.appointment import Appointment
 from app.models.doctor import AppointmentSlot
@@ -56,6 +57,9 @@ def list_doctor_appointments(
             "notes": a.notes,
             "prescription_text": a.prescription_text,
             "prescription_pdf_path": a.prescription_pdf_path,
+            "video_room_url": (
+                video_room_url(a.id) if a.status not in ("cancelled", "completed") else None
+            ),
             "patient": {
                 "id": a.user.id if a.user else None,
                 "full_name": a.user.full_name if a.user else "Patient",

@@ -63,7 +63,7 @@ export default function DoctorProfile() {
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="bg-white border border-rose-100 rounded-lg p-8 animate-pulse space-y-4">
+        <div className="bg-white border border-slate-200 rounded-lg p-8 animate-pulse space-y-4">
           <div className="h-6 bg-gray-200 rounded w-1/3" />
           <div className="h-4 bg-gray-100 rounded w-1/2" />
           <div className="h-32 bg-gray-100 rounded" />
@@ -75,14 +75,14 @@ export default function DoctorProfile() {
   if (!doctor) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <div className="bg-white border border-rose-100 rounded-lg p-8 shadow-sm">
+        <div className="bg-white border border-slate-200 rounded-lg p-8 shadow-sm">
           <h1 className="font-heading text-xl font-bold text-slate-800">Doctor Not Found</h1>
           <p className="text-sm text-slate-500 mt-2">
             The requested specialist profile could not be loaded.
           </p>
           <Link
             to="/doctors"
-            className="inline-flex items-center gap-2 mt-5 px-4 py-2 rounded-lg bg-[#E11D6C] text-white text-sm font-medium"
+            className="inline-flex items-center gap-2 mt-5 px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Doctors
@@ -96,7 +96,7 @@ export default function DoctorProfile() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <Link
         to="/doctors"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#E11D6C] mb-5"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-brand-600 mb-5"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Specialists
@@ -105,12 +105,12 @@ export default function DoctorProfile() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Main Profile Column */}
         <div className="lg:col-span-8 space-y-6">
-          <div className="bg-white border border-rose-100 rounded-lg shadow-sm p-6 sm:p-8">
+          <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-6 sm:p-8">
             <div className="flex flex-col sm:flex-row sm:items-start gap-6">
               <img
                 src={doctor.photo_url}
                 alt={doctor.name}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-lg object-cover object-top bg-white border border-rose-100 shrink-0"
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-lg object-cover object-top bg-white border border-slate-200 shrink-0"
               />
               <div className="flex-1">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -118,11 +118,11 @@ export default function DoctorProfile() {
                     <h1 className="font-heading text-2xl font-bold text-slate-800">
                       {doctor.name}
                     </h1>
-                    <p className="text-base font-semibold text-[#E11D6C] mt-0.5">
+                    <p className="text-base font-semibold text-brand-600 mt-0.5">
                       {doctor.specialty}
                     </p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FDF2F6] border border-rose-200 text-[#E11D6C] text-sm font-semibold">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-brand-50 border border-slate-200 text-brand-600 text-sm font-semibold">
                     <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
                     {doctor.rating?.toFixed(1)}
                   </div>
@@ -130,19 +130,19 @@ export default function DoctorProfile() {
 
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-600">
                   <div className="flex items-center gap-2">
-                    <Award className="w-4 h-4 text-[#E11D6C] shrink-0" />
+                    <Award className="w-4 h-4 text-brand-600 shrink-0" />
                     <span>{doctor.qualification}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-[#E11D6C] shrink-0" />
+                    <Clock className="w-4 h-4 text-brand-600 shrink-0" />
                     <span>{doctor.experience_years} years experience</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-[#E11D6C] shrink-0" />
+                    <Building2 className="w-4 h-4 text-brand-600 shrink-0" />
                     <span>{doctor.hospital}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Languages className="w-4 h-4 text-[#E11D6C] shrink-0" />
+                    <Languages className="w-4 h-4 text-brand-600 shrink-0" />
                     <span>{(doctor.languages || []).join(", ")}</span>
                   </div>
                 </div>
@@ -156,7 +156,7 @@ export default function DoctorProfile() {
                   </div>
                   <Link
                     to={`/booking/${doctor.id}`}
-                    className="px-6 py-2.5 rounded-lg bg-[#E11D6C] text-white font-medium text-sm hover:bg-[#BE185D] hover:scale-105 transition-all duration-200 shadow-sm"
+                    className="px-6 py-2.5 rounded-lg bg-brand-600 text-white font-medium text-sm hover:bg-brand-700 hover:scale-105 transition-all duration-200 shadow-sm"
                   >
                     Book Appointment
                   </Link>
@@ -173,7 +173,7 @@ export default function DoctorProfile() {
           </div>
 
           {/* Patient Reviews */}
-          <div className="bg-white border border-rose-100 rounded-lg shadow-sm p-6">
+          <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-6">
             <h2 className="font-heading font-semibold text-lg text-slate-800 mb-4">
               Verified Patient Reviews
             </h2>
@@ -206,9 +206,9 @@ export default function DoctorProfile() {
 
         {/* Weekly Slots Calendar Sidebar */}
         <aside className="lg:col-span-4">
-          <div className="bg-white border border-rose-100 rounded-lg shadow-sm p-5 sticky top-24">
+          <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-5 sticky top-24">
             <div className="flex items-center gap-2 mb-1">
-              <Calendar className="w-5 h-5 text-[#E11D6C]" />
+              <Calendar className="w-5 h-5 text-brand-600" />
               <h2 className="font-heading font-semibold text-base text-slate-800">
                 Weekly Slot Calendar
               </h2>
@@ -234,8 +234,8 @@ export default function DoctorProfile() {
                     onClick={() => setSelectedDate(dateStr)}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                       isSelected
-                        ? "bg-[#E11D6C] text-white border-[#E11D6C]"
-                        : "bg-gray-50 text-slate-700 border-rose-100 hover:border-[#E11D6C]"
+                        ? "bg-brand-600 text-white border-brand-600"
+                        : "bg-gray-50 text-slate-700 border-slate-200 hover:border-brand-600"
                     }`}
                   >
                     {label}
@@ -258,8 +258,8 @@ export default function DoctorProfile() {
                   }
                   className={`py-2 px-2 rounded-lg text-xs font-medium border transition-colors ${
                     slot.is_booked
-                      ? "bg-gray-100 text-slate-400 border-rose-100 cursor-not-allowed line-through"
-                      : "bg-white text-[#E11D6C] border-rose-200 hover:bg-[#E11D6C] hover:text-white"
+                      ? "bg-gray-100 text-slate-400 border-slate-200 cursor-not-allowed line-through"
+                      : "bg-white text-brand-600 border-slate-200 hover:bg-brand-600 hover:text-white"
                   }`}
                 >
                   {slot.start_time}
@@ -275,7 +275,7 @@ export default function DoctorProfile() {
             <div className="mt-5 pt-4 border-t border-gray-100">
               <Link
                 to={`/booking/${doctor.id}`}
-                className="block w-full text-center py-2.5 rounded-lg bg-[#E11D6C] text-white text-sm font-medium hover:bg-[#BE185D] transition-colors"
+                className="block w-full text-center py-2.5 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition-colors"
               >
                 Continue to Booking
               </Link>

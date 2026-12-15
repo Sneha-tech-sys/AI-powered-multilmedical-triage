@@ -26,11 +26,24 @@ export default function ChatWidget() {
     startNewChat,
   } = useChat();
   const [input, setInput] = useState("");
+  // Greeting bubble: show briefly on load, then get out of the way of page content
+  const [showGreeting, setShowGreeting] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setShowGreeting(false), 6000);
+    const onScroll = () => window.scrollY > 300 && setShowGreeting(false);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
   const endRef = useRef(null);
 
   useEffect(() => {
     if (widgetOpen) {
-      endRef.current?.scrollIntoView({ behavior: "smooth" });
+      // Scroll only the message list, never the whole page
+      const list = endRef.current?.closest(".overflow-y-auto");
+      list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
     }
   }, [messages, sending, widgetOpen]);
 
@@ -52,25 +65,27 @@ export default function ChatWidget() {
       {!widgetOpen ? (
         <div className="flex items-end gap-2.5">
           {/* Speech Bubble on Desktop only; mobile/tablet shows only the AI chat button */}
+          {showGreeting && (
           <button
             type="button"
             onClick={() => setWidgetOpen(true)}
-            className="hidden lg:block mb-3 bg-white border border-rose-200 rounded-2xl rounded-br-sm px-4 py-2.5 shadow-lg hover:shadow-xl hover:border-[#E11D6C] transition-all duration-200 text-left animate-ai-float"
+            className="hidden lg:block mb-3 bg-white border border-slate-200 rounded-2xl rounded-br-sm px-4 py-2.5 shadow-lg hover:shadow-xl hover:border-brand-600 transition-all duration-200 text-left animate-ai-float"
           >
             <p className="font-heading font-semibold text-xs text-slate-900">
-              Hey! <span className="text-[#E11D6C]">How can I help?</span>
+              Hey! <span className="text-brand-600">How can I help?</span>
             </p>
             <p className="text-[10px] text-slate-500 mt-0.5">
               Chat with AI in any language
             </p>
           </button>
+          )}
 
           {/* Animated Waving SVG AI Girl Button */}
           <button
             type="button"
             onClick={() => setWidgetOpen(true)}
             aria-label="Open MediCare AI Chat Assistant"
-            className="group relative flex items-center justify-center rounded-full bg-white p-1 border-2 border-[#E11D6C] shadow-xl hover:scale-105 transition-transform duration-200"
+            className="group relative flex items-center justify-center rounded-full bg-white p-1 border-2 border-brand-600 shadow-xl hover:scale-105 transition-transform duration-200"
           >
             <AiGirlAvatar className="w-14 h-14 lg:w-16 lg:h-16" wave />
             <span className="absolute -bottom-0.5 right-0 w-3.5 h-3.5 lg:w-4 lg:h-4 rounded-full bg-emerald-500 border-2 border-white" />
@@ -79,10 +94,10 @@ export default function ChatWidget() {
       ) : (
         <section
           aria-label="MediCare AI Quick Chat"
-          className="w-[calc(100vw-2rem)] sm:w-[390px] h-[68vh] max-h-[540px] bg-white border border-rose-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+          className="w-[calc(100vw-2rem)] sm:w-[390px] h-[68vh] max-h-[540px] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-[#C8165D] via-[#E11D6C] to-[#DB2777] text-white px-4 py-3 flex items-center justify-between">
+          <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="bg-white rounded-full p-0.5 shrink-0">
                 <AiGirlAvatar className="w-9 h-9" wave />
@@ -91,7 +106,7 @@ export default function ChatWidget() {
                 <h3 className="font-heading font-semibold text-sm text-white">
                   MediCare AI Assistant
                 </h3>
-                <p className="text-[11px] text-rose-100">
+                <p className="text-[11px] text-brand-100">
                   Replies in your language &bull; 24/7
                 </p>
               </div>
@@ -127,7 +142,7 @@ export default function ChatWidget() {
           </div>
 
           {/* Language Toggle */}
-          <div className="px-3 py-2 bg-[#FFF5F8] border-b border-rose-100 flex items-center gap-1.5 overflow-x-auto">
+          <div className="px-3 py-2 bg-brand-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto">
             {LANGUAGES.map((lang) => (
               <button
                 key={lang.key}
@@ -135,8 +150,8 @@ export default function ChatWidget() {
                 onClick={() => changeLanguage(lang.key)}
                 className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors duration-200 ${
                   language === lang.key
-                    ? "bg-[#E11D6C] text-white"
-                    : "bg-white border border-rose-200 text-slate-600 hover:border-[#E11D6C] hover:text-[#E11D6C]"
+                    ? "bg-brand-600 text-white"
+                    : "bg-white border border-slate-200 text-slate-600 hover:border-brand-600 hover:text-brand-600"
                 }`}
               >
                 {lang.label}
@@ -153,7 +168,7 @@ export default function ChatWidget() {
           )}
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-[#FFF9FB]">
+          <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-ink-50">
             {messages.map((msg) => (
               <div key={msg.id} className="space-y-2">
                 <div
@@ -167,19 +182,19 @@ export default function ChatWidget() {
                   <div
                     className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line ${
                       msg.role === "user"
-                        ? "bg-[#E11D6C] text-white rounded-br-sm shadow-sm"
-                        : "bg-white border border-rose-100 text-slate-800 rounded-bl-sm shadow-sm"
+                        ? "bg-brand-600 text-white rounded-br-sm shadow-sm"
+                        : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-sm"
                     }`}
                   >
                     {msg.content}
                     {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
-                      <details className="mt-2 pt-1.5 border-t border-rose-100 text-[11px]">
-                        <summary className="cursor-pointer font-medium text-[#E11D6C] select-none">
+                      <details className="mt-2 pt-1.5 border-t border-slate-200 text-[11px]">
+                        <summary className="cursor-pointer font-medium text-brand-600 select-none">
                           📚 Sources ({msg.sources.length})
                         </summary>
                         <ul className="mt-1.5 space-y-1 text-slate-600">
                           {msg.sources.map((src, idx) => (
-                            <li key={idx} className="bg-[#FFF5F8] rounded p-1.5 border border-rose-100">
+                            <li key={idx} className="bg-brand-50 rounded p-1.5 border border-slate-200">
                               <span className="font-semibold text-slate-800">{src.source}: </span>
                               <span>{src.snippet}</span>
                             </li>
@@ -208,10 +223,10 @@ export default function ChatWidget() {
             {sending && (
               <div className="flex items-end gap-2 justify-start">
                 <AiGirlAvatar className="w-7 h-7 shrink-0" wave={false} />
-                <div className="bg-white border border-rose-100 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 bg-[#E11D6C] rounded-full animate-bounce" />
-                  <span className="w-1.5 h-1.5 bg-[#E11D6C] rounded-full animate-bounce [animation-delay:150ms]" />
-                  <span className="w-1.5 h-1.5 bg-[#E11D6C] rounded-full animate-bounce [animation-delay:300ms]" />
+                <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 bg-brand-600 rounded-full animate-bounce" />
+                  <span className="w-1.5 h-1.5 bg-brand-600 rounded-full animate-bounce [animation-delay:150ms]" />
+                  <span className="w-1.5 h-1.5 bg-brand-600 rounded-full animate-bounce [animation-delay:300ms]" />
                 </div>
               </div>
             )}
@@ -221,20 +236,20 @@ export default function ChatWidget() {
           {/* Input */}
           <form
             onSubmit={handleSubmit}
-            className="p-2.5 bg-white border-t border-rose-100 flex items-center gap-2"
+            className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Type in any language..."
-              className="flex-1 px-3.5 py-2 rounded-full border border-rose-200 text-xs focus:outline-none focus:border-[#E11D6C]"
+              className="flex-1 px-3.5 py-2 rounded-full border border-slate-200 text-xs focus:outline-none focus:border-brand-600"
             />
             <button
               type="submit"
               disabled={!input.trim() || sending}
               aria-label="Send message"
-              className="p-2.5 rounded-full bg-[#E11D6C] text-white hover:bg-[#BE185D] disabled:opacity-50 transition-colors"
+              className="p-2.5 rounded-full bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
             >
               <Send className="w-4 h-4" />
             </button>

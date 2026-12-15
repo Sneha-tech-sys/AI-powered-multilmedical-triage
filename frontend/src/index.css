@@ -3,8 +3,15 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    @apply bg-white text-slate-800 font-sans;
+    @apply bg-white text-ink-700 font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
   }
 
   h1,
@@ -13,7 +20,33 @@
   h4,
   h5,
   h6 {
-    @apply font-heading text-slate-900;
+    @apply font-heading text-ink-900 tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-brand-100 text-brand-900;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold shadow-sm shadow-brand-900/10 hover:bg-brand-700 active:bg-brand-800 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-ink-100 bg-white text-ink-800 text-sm font-semibold hover:border-brand-600 hover:text-brand-700 transition-colors duration-200;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-600;
+  }
+
+  .section-title {
+    @apply font-heading text-3xl sm:text-4xl font-extrabold text-ink-900 tracking-tight;
   }
 }
 
@@ -74,10 +107,10 @@
 
 @keyframes bodyPartPulse {
   0%, 100% {
-    filter: drop-shadow(0 0 6px rgba(225, 29, 108, 0.35));
+    filter: drop-shadow(0 0 6px rgba(11, 110, 124, 0.35));
   }
   50% {
-    filter: drop-shadow(0 0 14px rgba(225, 29, 108, 0.7));
+    filter: drop-shadow(0 0 14px rgba(11, 110, 124, 0.7));
   }
 }
 
@@ -104,4 +137,80 @@
   transform-box: fill-box;
   transform-origin: center;
   animation: bodyScanRing 1.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Senior Mode — larger type, bigger targets, stronger contrast.
+   Tailwind sizes are rem-based, so scaling the root scales the UI.
+---------------------------------------------------------------- */
+html.senior {
+  font-size: 118%;
+}
+
+html.senior body {
+  @apply text-ink-900;
+  line-height: 1.65;
+}
+
+html.senior .text-slate-500,
+html.senior .text-slate-400,
+html.senior .text-ink-600 {
+  @apply text-ink-700;
+}
+
+html.senior button,
+html.senior a {
+  min-height: 2.25rem;
+}
+
+html.senior :focus-visible {
+  @apply ring-4 ring-offset-2;
+}
+
+@keyframes micPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 18px rgba(220, 38, 38, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+  }
+}
+
+.mic-listening {
+  animation: micPulse 1.4s ease-out infinite;
+}
+
+@keyframes sosPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(220, 38, 38, 0);
+  }
+}
+
+.sos-pulse {
+  animation: sosPulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-listening,
+  .sos-pulse {
+    animation: none;
+  }
 }

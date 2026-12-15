@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AuthLayout from "../components/AuthLayout";
 import { Link, useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { Lock, Mail, Phone, User } from "lucide-react";
@@ -63,10 +64,10 @@ export default function Register() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-12">
-      <div className="bg-white border border-rose-100 rounded-2xl shadow-sm p-6 sm:p-8">
+    <AuthLayout>
+      <div className="w-full max-w-md mx-auto">
         <div className="mb-6">
-          <h1 className="font-heading text-2xl font-bold text-slate-800">Create Patient Account</h1>
+          <h1 className="font-heading text-3xl font-extrabold text-ink-900">Create Patient Account</h1>
           <p className="text-sm text-slate-500 mt-1">
             Register to book verified doctors and save your AI triage consultations.
           </p>
@@ -85,7 +86,7 @@ export default function Register() {
                 value={form.full_name}
                 onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
                 placeholder="Ananya Verma"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+                className="w-full pl-9 pr-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
               />
             </div>
             {errors.full_name && (
@@ -105,7 +106,7 @@ export default function Register() {
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                 placeholder="ananya@example.com"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+                className="w-full pl-9 pr-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
               />
             </div>
             {errors.email && <p className="text-xs text-[#DC2626] mt-1">{errors.email}</p>}
@@ -123,7 +124,7 @@ export default function Register() {
                 value={form.phone}
                 onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                 placeholder="+91 98765 43210"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+                className="w-full pl-9 pr-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
               />
             </div>
             {errors.phone && <p className="text-xs text-[#DC2626] mt-1">{errors.phone}</p>}
@@ -141,7 +142,7 @@ export default function Register() {
                 value={form.password}
                 onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                 placeholder="Minimum 8 characters"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+                className="w-full pl-9 pr-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
               />
             </div>
             {errors.password && <p className="text-xs text-[#DC2626] mt-1">{errors.password}</p>}
@@ -159,7 +160,7 @@ export default function Register() {
                 value={form.confirm_password}
                 onChange={(e) => setForm((f) => ({ ...f, confirm_password: e.target.value }))}
                 placeholder="Re-enter password"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C]"
+                className="w-full pl-9 pr-3 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
               />
             </div>
             {errors.confirm_password && (
@@ -170,7 +171,7 @@ export default function Register() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 rounded-full bg-[#E11D6C] text-white font-medium text-sm hover:bg-[#BE185D] disabled:opacity-60 transition-colors duration-200"
+            className="w-full py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 disabled:opacity-60 transition-colors duration-200"
           >
             {submitting ? "Creating account..." : "Register"}
           </button>
@@ -178,11 +179,11 @@ export default function Register() {
 
         <p className="mt-6 text-center text-sm text-slate-600">
           Already registered?{" "}
-          <Link to="/login" className="font-semibold text-[#E11D6C] hover:underline">
+          <Link to="/login" className="font-semibold text-brand-600 hover:underline">
             Sign in
           </Link>
         </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

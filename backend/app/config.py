@@ -27,6 +27,16 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""
 
+    # Elder-care features
+    LLM_VISION_MODEL: str = ""  # optional; defaults to LLM_MODEL (must accept image input)
+    CARE_TIMEZONE: str = "Asia/Kolkata"
+    CRON_SECRET: str = ""  # shared secret for POST /api/care/reminders/run from a scheduler
+    VIDEO_CALL_BASE_URL: str = "https://meet.jit.si"
+    # Optional Twilio for SMS / WhatsApp caregiver alerts (in-app only when unset)
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+    TWILIO_FROM_NUMBER: str = ""  # e.g. +1415... or whatsapp:+1415...
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

@@ -17,7 +17,7 @@ export default function Doctors() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(searchParams.get("q") || "");
   const debouncedSearch = useDebounce(search, 400);
 
   const [filters, setFilters] = useState({
@@ -124,21 +124,20 @@ export default function Doctors() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-6">
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold text-slate-800">
-          Verified Specialists Directory
-        </h1>
-        <p className="text-sm text-slate-600 mt-1">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="mb-8">
+        <span className="eyebrow">Find a doctor</span>
+        <h1 className="section-title mt-2">Our specialists</h1>
+        <p className="text-ink-600 mt-2">
           Filter doctors by department, spoken language, fee range, rating, and weekly availability.
         </p>
       </div>
 
       {/* Search & Filters */}
-      <div className="bg-white border border-rose-100 rounded-2xl shadow-sm p-4 sm:p-5 mb-6 space-y-4">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5 mb-6 space-y-4">
         <div className="flex flex-col md:flex-row gap-3 items-start">
           <div className="relative flex-1 w-full">
-            <Sparkles className="w-4 h-4 text-[#E11D6C] absolute left-3.5 top-3.5" />
+            <Sparkles className="w-4 h-4 text-brand-600 absolute left-3.5 top-3.5" />
             <textarea
               rows={2}
               value={search}
@@ -148,13 +147,13 @@ export default function Doctors() {
               }}
               placeholder="Describe your problem — e.g., 'chest pain when walking', 'मुझे सिरदर्द है', 'pet me dard ho raha hai'"
               aria-label="Describe your symptoms or search doctors"
-              className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-rose-200 text-sm focus:outline-none focus:border-[#E11D6C] resize-none"
+              className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600 resize-none"
             />
           </div>
           <button
             type="button"
             onClick={resetFilters}
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full border border-rose-200 text-sm font-medium text-slate-600 hover:border-[#E11D6C] hover:text-[#E11D6C] transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full border border-slate-200 text-sm font-medium text-slate-600 hover:border-brand-600 hover:text-brand-600 transition-colors shrink-0"
           >
             <RotateCcw className="w-4 h-4" />
             Reset Filters
@@ -167,7 +166,7 @@ export default function Doctors() {
             <select
               value={filters.specialty}
               onChange={(e) => updateFilter("specialty", e.target.value)}
-              className="w-full px-3.5 py-2 rounded-full border border-rose-200 text-sm bg-white focus:outline-none focus:border-[#E11D6C]"
+              className="w-full px-3.5 py-2 rounded-full border border-slate-200 text-sm bg-white focus:outline-none focus:border-brand-600"
             >
               {specialties.map((s) => (
                 <option key={s} value={s}>
@@ -182,7 +181,7 @@ export default function Doctors() {
             <select
               value={filters.language}
               onChange={(e) => updateFilter("language", e.target.value)}
-              className="w-full px-3.5 py-2 rounded-full border border-rose-200 text-sm bg-white focus:outline-none focus:border-[#E11D6C]"
+              className="w-full px-3.5 py-2 rounded-full border border-slate-200 text-sm bg-white focus:outline-none focus:border-brand-600"
             >
               {LANGUAGES.map((l) => (
                 <option key={l} value={l}>
@@ -197,7 +196,7 @@ export default function Doctors() {
             <select
               value={filters.maxFee}
               onChange={(e) => updateFilter("maxFee", e.target.value)}
-              className="w-full px-3.5 py-2 rounded-full border border-rose-200 text-sm bg-white focus:outline-none focus:border-[#E11D6C]"
+              className="w-full px-3.5 py-2 rounded-full border border-slate-200 text-sm bg-white focus:outline-none focus:border-brand-600"
             >
               <option value="">Any Fee</option>
               <option value="600">Up to &#8377;600</option>
@@ -212,7 +211,7 @@ export default function Doctors() {
             <select
               value={filters.minRating}
               onChange={(e) => updateFilter("minRating", e.target.value)}
-              className="w-full px-3.5 py-2 rounded-full border border-rose-200 text-sm bg-white focus:outline-none focus:border-[#E11D6C]"
+              className="w-full px-3.5 py-2 rounded-full border border-slate-200 text-sm bg-white focus:outline-none focus:border-brand-600"
             >
               <option value="">All Ratings</option>
               <option value="4.5">4.5 &amp; above</option>
@@ -226,7 +225,7 @@ export default function Doctors() {
             <select
               value={filters.availability}
               onChange={(e) => updateFilter("availability", e.target.value)}
-              className="w-full px-3.5 py-2 rounded-full border border-rose-200 text-sm bg-white focus:outline-none focus:border-[#E11D6C]"
+              className="w-full px-3.5 py-2 rounded-full border border-slate-200 text-sm bg-white focus:outline-none focus:border-brand-600"
             >
               {DAYS.map((d) => (
                 <option key={d} value={d}>
@@ -241,7 +240,7 @@ export default function Doctors() {
       {/* Results Count */}
       <div className="flex items-center justify-between mb-4 text-sm text-slate-600">
         <span className="inline-flex items-center gap-1.5">
-          <Filter className="w-4 h-4 text-[#E11D6C]" />
+          <Filter className="w-4 h-4 text-brand-600" />
           Showing <strong className="text-slate-800">{doctors.length}</strong> of{" "}
           <strong className="text-slate-800">{total}</strong> specialists
         </span>
@@ -273,7 +272,7 @@ export default function Doctors() {
             type="button"
             disabled={filters.page <= 1}
             onClick={() => updateFilter("page", filters.page - 1)}
-            className="inline-flex items-center gap-1 px-4 py-2 rounded-full border border-rose-200 bg-white text-sm font-medium text-slate-700 hover:border-[#E11D6C] disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-4 py-2 rounded-full border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-brand-600 disabled:opacity-50"
           >
             <ChevronLeft className="w-4 h-4" />
             Previous
@@ -288,8 +287,8 @@ export default function Doctors() {
                 onClick={() => updateFilter("page", pageNum)}
                 className={`w-9 h-9 rounded-full text-sm font-medium border transition-colors ${
                   filters.page === pageNum
-                    ? "bg-[#E11D6C] text-white border-[#E11D6C]"
-                    : "bg-white text-slate-700 border-rose-200 hover:border-[#E11D6C]"
+                    ? "bg-brand-600 text-white border-brand-600"
+                    : "bg-white text-slate-700 border-slate-200 hover:border-brand-600"
                 }`}
               >
                 {pageNum}
@@ -301,7 +300,7 @@ export default function Doctors() {
             type="button"
             disabled={filters.page >= totalPages}
             onClick={() => updateFilter("page", filters.page + 1)}
-            className="inline-flex items-center gap-1 px-4 py-2 rounded-full border border-rose-200 bg-white text-sm font-medium text-slate-700 hover:border-[#E11D6C] disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-4 py-2 rounded-full border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-brand-600 disabled:opacity-50"
           >
             Next
             <ChevronRight className="w-4 h-4" />

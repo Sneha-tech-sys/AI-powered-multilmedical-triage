@@ -18,7 +18,7 @@ export default function ProtectedRoute({ children, allowedRoles = null }) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-4 border-[#E11D6C] border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-brand-600 border-t-transparent rounded-full animate-spin" />
           <p className="text-sm text-slate-500">Verifying session...</p>
         </div>
       </div>
