@@ -28,7 +28,7 @@ export function LabAnalysisView({ lab }) {
       {critical.length > 0 && (
         <div role="alert" className="rounded-xl bg-red-50 border border-red-200 p-3 text-red-900">
           <p className="font-bold flex items-center gap-1.5">
-            <AlertTriangle className="w-5 h-5" /> Critical value — jaldi doctor se baat karein
+            <AlertTriangle className="w-5 h-5" /> Critical value: please contact a doctor soon
           </p>
           <p className="text-sm mt-1">{critical.join(" · ")}</p>
         </div>
@@ -36,7 +36,7 @@ export function LabAnalysisView({ lab }) {
 
       {values.length > 0 && (
         <table className="w-full text-sm">
-          <caption className="text-left font-semibold text-ink-900 mb-1">Lab values (reference range se jaanch)</caption>
+          <caption className="text-left font-semibold text-ink-900 mb-1">Lab values vs. reference range</caption>
           <thead className="sr-only">
             <tr><th>Test</th><th>Value</th><th>Reference</th><th>Status</th><th>Source</th></tr>
           </thead>
@@ -49,11 +49,11 @@ export function LabAnalysisView({ lab }) {
                 <td className="py-1.5"><StatusBadge status={badgeStatus(v.status)} /></td>
                 <td className="py-1.5 text-right">
                   {v.verified ? (
-                    <span title={`Report me mila: "${v.source_line}"`} className="inline-flex items-center gap-1 text-xs text-emerald-700">
+                    <span title={`Found in report: "${v.source_line}"`} className="inline-flex items-center gap-1 text-xs text-emerald-700">
                       <ShieldCheck className="w-4 h-4" /> <span className="hidden sm:inline">Verified</span>
                     </span>
                   ) : (
-                    <span title="Photo se AI ne padha — ek baar report me match kar lein" className="inline-flex items-center gap-1 text-xs text-slate-500">
+                    <span title="Read by AI from a photo. Please double-check against your report." className="inline-flex items-center gap-1 text-xs text-slate-500">
                       <ShieldQuestion className="w-4 h-4" /> <span className="hidden sm:inline">AI-read</span>
                     </span>
                   )}
@@ -67,11 +67,11 @@ export function LabAnalysisView({ lab }) {
       {unverified.length > 0 && (
         <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-sm text-slate-700">
           <p className="font-semibold flex items-center gap-1.5">
-            <ShieldQuestion className="w-4 h-4" /> Ye values report me nahi mili, isliye dikhayi nahi gayi:
+            <ShieldQuestion className="w-4 h-4" /> Hidden because they were not found in your report:
           </p>
           <p className="mt-1">{unverified.map((u) => `${u.name} ${u.value}`).join(" · ")}</p>
           {grounding_rate != null && (
-            <p className="text-xs text-slate-500 mt-1">AI grounding: {Math.round(grounding_rate * 100)}% values document se match hui.</p>
+            <p className="text-xs text-slate-500 mt-1">AI accuracy check: {Math.round(grounding_rate * 100)}% of values matched the document.</p>
           )}
         </div>
       )}
@@ -79,7 +79,7 @@ export function LabAnalysisView({ lab }) {
       {recommended_specialists.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-ink-800 flex items-center gap-1.5">
-            <Stethoscope className="w-4 h-4 text-brand-600" /> Kisse milein:
+            <Stethoscope className="w-4 h-4 text-brand-600" /> Recommended:
           </span>
           {recommended_specialists.map((s) => (
             <Link
@@ -87,7 +87,7 @@ export function LabAnalysisView({ lab }) {
               to={`/doctors?specialty=${encodeURIComponent(s)}`}
               className="px-3 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 text-sm font-semibold hover:bg-brand-100"
             >
-              {s} book karein →
+              Book {s} →
             </Link>
           ))}
         </div>
@@ -113,7 +113,7 @@ export function LabTrends({ refreshKey }) {
   }, [refreshKey]);
 
   if (error) return <p className="text-sm text-red-700">{error}</p>;
-  if (tests.length === 0) return <p className="text-sm text-slate-500">Lab report upload karte hi yahan values ka trend dikhega.</p>;
+  if (tests.length === 0) return <p className="text-sm text-slate-500">Upload a lab report to see how your values change over time.</p>;
 
   const test = tests.find((t) => t.key === selected) || tests[0];
   const [lo, hi] = parseRange(test.reference);
@@ -144,7 +144,7 @@ export function LabTrends({ refreshKey }) {
         <span className="text-slate-600">Normal: {test.reference}</span>
         {test.change != null && test.change !== 0 && (
           <span className="flex items-center gap-1 font-semibold text-ink-800">
-            <Delta className="w-4 h-4" /> {test.change > 0 ? "+" : ""}{fmt(test.change)} {test.unit} pichhli report se
+            <Delta className="w-4 h-4" /> {test.change > 0 ? "+" : ""}{fmt(test.change)} {test.unit} since last report
           </span>
         )}
       </div>
@@ -160,7 +160,7 @@ export function LabTrends({ refreshKey }) {
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <p className="text-xs text-slate-500 mt-2">Hara band = normal range. Ye sirf samajhne ke liye hai, diagnosis nahi.</p>
+      <p className="text-xs text-slate-500 mt-2">Green band = normal range. For understanding only, not a diagnosis.</p>
     </div>
   );
 }

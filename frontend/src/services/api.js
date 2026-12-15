@@ -111,9 +111,12 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        clearAuthStorage();
-        if (onUnauthorizedCallback) {
-          onUnauthorizedCallback();
+        // Log out only when the server rejected the refresh token, not when it was unreachable.
+        if (refreshError?.response) {
+          clearAuthStorage();
+          if (onUnauthorizedCallback) {
+            onUnauthorizedCallback();
+          }
         }
         return Promise.reject(refreshError);
       } finally {
@@ -130,6 +133,10 @@ export function extractErrorMessage(error, fallback = "Something went wrong. Ple
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail) && detail.length > 0) {
     return detail.map((item) => item.msg || JSON.stringify(item)).join(" ");
+  }
+  if (error?.code === "ECONNABORTED") return "The server is taking too long to respond. Please try again.";
+  if (error?.message === "Network Error" || (error?.request && !error?.response)) {
+    return "Can't reach the MediCare AI server. Please check your connection, or start the backend (port 8000) if you're running locally.";
   }
   return error?.message || fallback;
 }

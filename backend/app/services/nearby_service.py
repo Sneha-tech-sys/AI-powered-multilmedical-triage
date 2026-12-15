@@ -31,6 +31,8 @@ OSM_SPECIALITY: dict[str, tuple[str, ...]] = {
     "Psychiatrist": ("psychiatry",),
 }
 
+PHOTON_URL = "https://photon.komoot.io/api/"
+
 FALLBACK_OVERPASS = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
@@ -136,6 +138,56 @@ def _fetch_geoapify(lat: float, lng: float, radius_km: float, api_key: str) -> l
     return _from_geoapify(resp.json().get("features", []), lat, lng)
 
 
+def _from_photon(features: list[dict[str, Any]], lat: float, lng: float, radius_km: float) -> list[dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for f in features:
+        props = f.get("properties") or {}
+        coords = (f.get("geometry") or {}).get("coordinates") or []
+        name = props.get("name")
+        if not name or len(coords) != 2 or name.lower() in ("clinic", "hospital", "doctor", "doctors"):
+            continue
+        plng, plat = coords
+        value = props.get("osm_value", "clinic")
+        kind = "hospital" if value == "hospital" else "doctor" if value == "doctors" else "clinic"
+        osm_type = {"N": "node", "W": "way", "R": "relation"}.get(str(props.get("osm_type", "")), "node")
+        address = ", ".join(
+            str(props[k]) for k in ("housenumber", "street", "district", "city", "postcode") if props.get(k)
+        )
+        place = _place(osm_type, props.get("osm_id"), name, kind, {}, plat, plng, lat, lng, address)
+        if place["distance_km"] <= radius_km:
+            out[f"{name.lower()}|{round(plat, 4)}"] = place
+    return sorted(out.values(), key=lambda p: p["distance_km"])
+
+
+def _fetch_photon(lat: float, lng: float, radius_km: float) -> list[dict[str, Any]]:
+    """Photon (komoot) search over OpenStreetMap: keyless, so it is the default free source."""
+    dlat = radius_km / 111.0
+    dlng = radius_km / (111.0 * max(math.cos(math.radians(lat)), 0.01))
+    features: list[dict[str, Any]] = []
+    for term in ("hospital", "clinic"):
+        resp = httpx.get(
+            PHOTON_URL,
+            params=[
+                ("q", term),
+                ("lat", lat),
+                ("lon", lng),
+                ("limit", 30),
+                ("bbox", f"{lng - dlng},{lat - dlat},{lng + dlng},{lat + dlat}"),
+                ("osm_tag", "amenity:hospital"),
+                ("osm_tag", "amenity:clinic"),
+                ("osm_tag", "amenity:doctors"),
+            ],
+            headers={"User-Agent": "MediCareAI/1.0 (doctor-finder demo)"},
+            timeout=10.0,
+        )
+        resp.raise_for_status()
+        features.extend(resp.json().get("features", []))
+    places = _from_photon(features, lat, lng, radius_km)
+    if not places:
+        raise ValueError("no places from photon")
+    return places
+
+
 def _fetch_overpass(lat: float, lng: float, radius_km: float, url: str) -> list[dict[str, Any]]:
     resp = httpx.post(
         url,
@@ -153,8 +205,8 @@ def _fetch_overpass(lat: float, lng: float, radius_km: float, url: str) -> list[
 def fetch_osm_places(lat: float, lng: float, radius_km: float) -> list[dict[str, Any]]:
     """Nearby clinics/hospitals from OpenStreetMap data, cached ~15 min per ~1 km cell.
 
-    Uses Geoapify (OSM-based, reliable, free tier) when GEOAPIFY_API_KEY is set, otherwise public
-    Overpass mirrors. Returns [] when every source fails; the UI then offers a map search link.
+    Sources in order: Geoapify (when GEOAPIFY_API_KEY is set), Photon (keyless OSM search), then
+    public Overpass mirrors. Returns [] when every source fails; the UI then offers a map search link.
     """
     cache_key = (round(lat, 2), round(lng, 2), int(radius_km))
     hit = _CACHE.get(cache_key)
@@ -165,6 +217,7 @@ def fetch_osm_places(lat: float, lng: float, radius_km: float) -> list[dict[str,
     sources: list[tuple[str, Any]] = []
     if settings.GEOAPIFY_API_KEY:
         sources.append(("geoapify", lambda: _fetch_geoapify(lat, lng, radius_km, settings.GEOAPIFY_API_KEY)))
+    sources.append(("photon", lambda: _fetch_photon(lat, lng, radius_km)))
     for url in [settings.OVERPASS_URL, *(u for u in FALLBACK_OVERPASS if u != settings.OVERPASS_URL)]:
         sources.append((url, lambda url=url: _fetch_overpass(lat, lng, radius_km, url)))
 

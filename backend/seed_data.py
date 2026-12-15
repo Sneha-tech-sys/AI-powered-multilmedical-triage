@@ -481,11 +481,12 @@ def seed_database() -> None:
         db.commit()
         print(f"Seeded {len(doctors_to_process)} doctors with 14-day appointment slots successfully.")
 
-        # Seed 1 admin + 3 doctor RBAC accounts idempotently
+        # Seed 1 admin + 1 demo patient + 3 doctor RBAC accounts idempotently
         rbac_accounts = [
             ("Hospital Admin", "admin@medicare.local", "+919000000000", "Admin@123", "admin", None),
             ("Dr. Aarav Sharma", "doctor1@medicare.local", "+919000000001", "Doctor@123", "doctor", doctors_to_process[0].id),
             ("Dr. Priya Nair", "doctor2@medicare.local", "+919000000002", "Doctor@123", "doctor", doctors_to_process[1].id),
+            ("Demo Patient", "patient@medicare.local", "+919000000010", "Patient@123", "patient", None),
             ("Dr. Kavita Deshmukh", "doctor3@medicare.local", "+919000000003", "Doctor@123", "doctor", doctors_to_process[2].id),
         ]
         for full_name, email, phone, raw_pw, role, doc_id in rbac_accounts:

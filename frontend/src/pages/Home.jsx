@@ -90,10 +90,10 @@ const STEPS = [
 ];
 
 const STARTER_QUESTIONS = [
-  "Mujhe 3 din se bukhar hai",
-  "Pet me dard aur acidity",
-  "Skin par khujli aur daane",
-  "Bacche ko khansi hai",
+  "I've had a fever for 3 days",
+  "Stomach pain and acidity",
+  "Itchy skin rash",
+  "My child has a cough",
 ];
 
 export default function Home() {
@@ -135,11 +135,11 @@ export default function Home() {
           </div>
 
           <h1 className="mt-8 font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight text-ink-900">
-            Namaste! <span className="text-brand-600">Main aapki kya madad karun?</span>
+            Hi there! <span className="text-brand-600">How can I help you today?</span>
           </h1>
           <p className="mt-4 text-lg text-ink-600 leading-relaxed">
-            Apni samasya English, हिंदी ya Hinglish me bataiye. Main sahi specialist bataungi, aur aapke
-            paas ke doctors dhoondh kar appointment book karwa dungi.
+            Tell me what's bothering you, in English, हिंदी or Hinglish. I'll suggest the right specialist,
+            find doctors near you, and help you book an appointment.
           </p>
 
           <form
@@ -154,12 +154,12 @@ export default function Home() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="e.g. 3 din se bukhar aur sar dard hai"
+                placeholder="e.g. I have a headache and fever since yesterday"
                 aria-label="Describe your problem to the AI assistant"
                 className="flex-1 min-w-0 bg-transparent py-3 text-base text-ink-900 placeholder:text-ink-600/70 focus:outline-none"
               />
               <button type="submit" className="btn-primary px-5 py-3 shrink-0 inline-flex items-center gap-1.5">
-                Poochein <ArrowRight className="w-4 h-4" />
+                Ask AI <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </form>
@@ -179,7 +179,7 @@ export default function Home() {
               to="/nearby"
               className="px-3.5 py-2 rounded-full bg-brand-600 text-white font-semibold hover:bg-brand-700 inline-flex items-center gap-1.5"
             >
-              <MapPin className="w-4 h-4" /> Paas ke doctors dikhao
+              <MapPin className="w-4 h-4" /> Doctors near me
             </Link>
           </div>
 
@@ -243,8 +243,8 @@ export default function Home() {
       {/* ───────────── Body map ───────────── */}
       <section className="py-20 lg:py-24 bg-gradient-to-b from-white to-brand-50/60">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="section-title">Kahan takleef hai? Body par tap karein</h2>
-          <p className="mt-3 text-ink-600">Jis hisse me dikkat hai use chuniye, AI wahin se baat shuru karegi.</p>
+          <h2 className="section-title">Where does it hurt? Tap the body map</h2>
+          <p className="mt-3 text-ink-600">Choose the area that is bothering you and the AI assistant will take it from there.</p>
           <div className="mt-8 max-w-xl mx-auto">
             <BodyMap />
           </div>

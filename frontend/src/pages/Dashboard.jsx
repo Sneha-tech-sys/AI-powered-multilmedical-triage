@@ -528,7 +528,7 @@ export default function Dashboard() {
             </div>
           )}
 
-          {activeTab === "reports" && <RecordsPanel language="Hinglish" />}
+          {activeTab === "reports" && <RecordsPanel language="English" />}
 
           {/* Tab 4: Chat History */}
           {activeTab === "chats" && (

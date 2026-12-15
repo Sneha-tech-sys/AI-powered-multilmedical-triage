@@ -57,9 +57,21 @@ export function AuthProvider({ children }) {
         const res = await api.get("/api/auth/me");
         setUser(res.data);
         localStorage.setItem("medicare_user", JSON.stringify(res.data));
-      } catch {
-        clearAuthStorage();
-        setUser(null);
+      } catch (err) {
+        // Only a real auth failure ends the session. If the server is unreachable or erroring,
+        // keep the cached user so a backend restart or flaky network doesn't log people out.
+        const status = err?.response?.status;
+        if (status === 401 || status === 403) {
+          clearAuthStorage();
+          setUser(null);
+        } else {
+          try {
+            const cached = JSON.parse(localStorage.getItem("medicare_user"));
+            if (cached) setUser(cached);
+          } catch {
+            /* ignore malformed cache */
+          }
+        }
       } finally {
         setLoading(false);
       }

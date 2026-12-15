@@ -39,7 +39,7 @@ export default function RecordsPanel({ language }) {
 
   const pasteFromButton = useClipboardImage((img) => {
     setFile(img);
-    showToast("Image paste ho gayi ✓ — ab Upload dabaiye", "success");
+    showToast("Image pasted. Now press Upload.", "success");
   }, !uploading);
 
   const load = async () => {
@@ -70,7 +70,7 @@ export default function RecordsPanel({ language }) {
         headers: { "Content-Type": "multipart/form-data" },
         timeout: 90000,
       });
-      showToast("Report save ho gayi — AI ne samjha diya ✓", "success");
+      showToast("Report saved and explained by AI.", "success");
       setFile(null);
       setTitle("");
       setRecords((r) => [res.data, ...r]);
@@ -95,7 +95,7 @@ export default function RecordsPanel({ language }) {
   };
 
   const remove = async (rec) => {
-    if (!window.confirm(`"${rec.title}" delete karein?`)) return;
+    if (!window.confirm(`Delete "${rec.title}"?`)) return;
     try {
       await api.delete(`/api/reports/${rec.id}`);
       setRecords((r) => r.filter((x) => x.id !== rec.id));
@@ -108,9 +108,9 @@ export default function RecordsPanel({ language }) {
   return (
     <div className="space-y-5">
     <div className="grid lg:grid-cols-[1fr,1.6fr] gap-5">
-      <Card title="Report upload karein" icon={Upload}>
+      <Card title="Upload a report" icon={Upload}>
         <p className="text-slate-600 mb-4">
-          Blood test, X-ray report ya discharge paper ki photo/PDF daaliye. AI use aasaan bhasha me samjhayegi — aur sab ek jagah surakshit rahega.
+          Add a photo or PDF of a blood test, scan report or discharge summary. The AI explains it in simple language, and everything stays private in one place.
         </p>
         <form onSubmit={upload} className="space-y-4">
           <label className="flex flex-col items-center justify-center gap-2 w-full px-5 py-6 rounded-xl border-2 border-dashed border-brand-300 bg-brand-50 text-brand-800 font-semibold cursor-pointer hover:bg-brand-100 text-center">
@@ -119,8 +119,8 @@ export default function RecordsPanel({ language }) {
             ) : (
               <Upload className="w-7 h-7" />
             )}
-            {file ? file.name : "Photo / PDF chunein (max 10 MB)"}
-            <span className="text-xs font-normal text-brand-700">ya screenshot copy karke Ctrl+V dabaiye</span>
+            {file ? file.name : "Choose a photo or PDF (max 10 MB)"}
+            <span className="text-xs font-normal text-brand-700">or copy a screenshot and press Ctrl+V</span>
             <input
               type="file"
               accept="image/*,application/pdf"
@@ -137,7 +137,7 @@ export default function RecordsPanel({ language }) {
               className="flex-1"
               onClick={() => pasteFromButton().catch((err) => showToast(err.message, "error"))}
             >
-              <ClipboardPaste className="w-5 h-5" /> Clipboard se paste
+              <ClipboardPaste className="w-5 h-5" /> Paste from clipboard
             </BigButton>
             {file && (
               <BigButton variant="ghost" aria-label="Remove selected file" onClick={() => setFile(null)}>
@@ -145,10 +145,10 @@ export default function RecordsPanel({ language }) {
               </BigButton>
             )}
           </div>
-          <Field label="Naam · Title">
+          <Field label="Title">
             <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Blood test – Dec 2026" />
           </Field>
-          <Field label="Prakar · Type">
+          <Field label="Type">
             <select className={inputClass} value={type} onChange={(e) => setType(e.target.value)}>
               {TYPES.map((t) => (
                 <option key={t.key} value={t.key}>{t.label}</option>
@@ -156,14 +156,14 @@ export default function RecordsPanel({ language }) {
             </select>
           </Field>
           <BigButton type="submit" loading={uploading} disabled={!file} className="w-full">
-            {uploading ? "AI padh rahi hai…" : "Upload & samjhayein"}
+            {uploading ? "AI is reading…" : "Upload & explain"}
           </BigButton>
         </form>
       </Card>
 
-      <Card title={`Meri reports (${records.length})`} icon={FileText}>
+      <Card title={`My reports (${records.length})`} icon={FileText}>
         {records.length === 0 ? (
-          <EmptyState icon={FileText} title="Abhi koi report nahi" text="Upload karte hi yahan dikhegi." />
+          <EmptyState icon={FileText} title="No reports yet" text="Your uploaded reports will appear here." />
         ) : (
           <ul className="space-y-3">
             {records.map((rec) => {
@@ -185,7 +185,7 @@ export default function RecordsPanel({ language }) {
                         {new Date(rec.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                       </span>
                     </span>
-                    <span className="text-sm font-semibold text-brand-700">{open ? "Band karein" : "Samjhein"}</span>
+                    <span className="text-sm font-semibold text-brand-700">{open ? "Close" : "View"}</span>
                   </button>
                   {open && (
                     <div className="px-4 pb-4 space-y-4 border-t border-slate-100 pt-4">
@@ -195,7 +195,7 @@ export default function RecordsPanel({ language }) {
 
                       {!data.lab_analysis && data.key_values?.length > 0 && (
                         <table className="w-full text-sm">
-                          <caption className="text-left font-semibold text-ink-900 mb-1">Mukhya values</caption>
+                          <caption className="text-left font-semibold text-ink-900 mb-1">Key values</caption>
                           <tbody>
                             {data.key_values.map((kv, i) => (
                               <tr key={i} className="border-b border-slate-100">
@@ -214,7 +214,7 @@ export default function RecordsPanel({ language }) {
                       {data.questions_for_doctor?.length > 0 && (
                         <div className="rounded-xl bg-amber-50 border border-amber-200 p-3">
                           <p className="font-semibold text-amber-900 flex items-center gap-1.5 mb-1">
-                            <HelpCircle className="w-4 h-4" /> Doctor se ye poochiye
+                            <HelpCircle className="w-4 h-4" /> Questions to ask your doctor
                           </p>
                           <ul className="list-disc pl-5 text-sm text-amber-900 space-y-0.5">
                             {data.questions_for_doctor.map((q, i) => <li key={i}>{q}</li>)}
@@ -224,10 +224,10 @@ export default function RecordsPanel({ language }) {
 
                       <div className="flex flex-wrap gap-2">
                         <BigButton variant="outline" onClick={() => speakText(rec.ai_summary)}>
-                          <Volume2 className="w-5 h-5" /> Suniye
+                          <Volume2 className="w-5 h-5" /> Listen
                         </BigButton>
                         <BigButton variant="outline" onClick={() => openFile(rec)}>
-                          <ExternalLink className="w-5 h-5" /> File dekhein
+                          <ExternalLink className="w-5 h-5" /> Open file
                         </BigButton>
                         <BigButton variant="ghost" className="text-red-600" onClick={() => remove(rec)}>
                           <Trash2 className="w-5 h-5" /> Delete
@@ -242,7 +242,7 @@ export default function RecordsPanel({ language }) {
         )}
       </Card>
     </div>
-    <Card title="Lab trends · Samay ke saath badlav" icon={Activity}>
+    <Card title="Lab trends" icon={Activity}>
       <LabTrends refreshKey={trendKey} />
     </Card>
     </div>

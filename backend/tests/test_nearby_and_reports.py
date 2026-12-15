@@ -44,3 +44,17 @@ async def test_nearby_rejects_unknown_specialty(client):
 async def test_reports_require_auth(client):
     assert (await client.get("/api/reports")).status_code == 401
     assert (await client.get("/api/reports/trends")).status_code == 401
+
+
+def test_photon_results_filtered_to_radius_and_named():
+    from app.services.nearby_service import _from_photon
+
+    feats = [
+        {"geometry": {"coordinates": [77.217, 28.632]},
+         "properties": {"name": "City Hospital", "osm_value": "hospital", "osm_type": "W", "osm_id": 5, "street": "Ring Rd"}},
+        {"geometry": {"coordinates": [77.217, 28.633]}, "properties": {"name": "Clinic", "osm_value": "clinic"}},
+        {"geometry": {"coordinates": [75.0, 27.8]}, "properties": {"name": "Far Clinic", "osm_value": "clinic"}},
+    ]
+    places = _from_photon(feats, 28.6315, 77.2167, 5)
+    assert [p["name"] for p in places] == ["City Hospital"]
+    assert places[0]["osm_url"] == "https://www.openstreetmap.org/way/5" and places[0]["address"] == "Ring Rd"
