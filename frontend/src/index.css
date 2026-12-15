@@ -34,7 +34,37 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold shadow-sm shadow-brand-900/10 hover:bg-brand-700 active:bg-brand-800 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-500 text-white text-sm font-semibold hover:from-brand-700 hover:to-brand-600 hover:-translate-y-px active:translate-y-0 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0;
+    box-shadow: 0 8px 24px -6px rgba(11, 110, 124, 0.45);
+  }
+
+  /* Frosted glass surface for cards over gradient backgrounds */
+  .glass {
+    @apply bg-white/70 backdrop-blur-xl border border-white/70;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 8px 32px rgba(11, 31, 51, 0.08);
+  }
+
+  .card {
+    @apply bg-white rounded-2xl border border-slate-200/80 shadow-soft transition-all duration-300 hover:shadow-lift hover:-translate-y-0.5;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/80 backdrop-blur border border-slate-200 text-sm text-ink-700 hover:border-brand-400 hover:text-brand-700 hover:bg-white transition-all;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-brand-600 via-brand-500 bg-clip-text text-transparent;
+    --tw-gradient-to: #14b892 var(--tw-gradient-to-position);
+  }
+
+  /* Soft animated mesh background: teal, mint and lilac light */
+  .mesh-bg {
+    background-color: #f7fbfc;
+    background-image:
+      radial-gradient(at 12% 18%, rgba(118, 195, 205, 0.35) 0px, transparent 50%),
+      radial-gradient(at 88% 12%, rgba(196, 184, 253, 0.30) 0px, transparent 45%),
+      radial-gradient(at 75% 85%, rgba(127, 227, 201, 0.28) 0px, transparent 50%),
+      radial-gradient(at 20% 90%, rgba(214, 238, 241, 0.6) 0px, transparent 50%);
   }
 
   .btn-outline {

@@ -46,3 +46,5 @@
 {"id": "hi-08", "lang": "Hindi", "message": "रात को नींद नहीं आती और घबराहट होती है", "specialties": ["Psychiatrist"], "urgency": "low", "emergency": false}
 {"id": "hi-09", "lang": "Hindi", "message": "कान में दर्द और गला खराब है", "specialties": ["ENT"], "urgency": "low", "emergency": false}
 {"id": "hi-10", "lang": "Hindi", "message": "सांस नहीं आ रही है जल्दी मदद करो", "specialties": ["Cardiologist", "General Physician"], "urgency": "high", "emergency": true}
+{"id": "en-25", "lang": "English", "message": "Red itchy rash on both arms for 5 days", "specialties": ["Dermatologist"], "urgency": "low", "emergency": false}
+{"id": "en-26", "lang": "English", "message": "My arm hurts after a fall and the wrist is swollen", "specialties": ["Orthopedic"], "urgency": "low", "emergency": false}

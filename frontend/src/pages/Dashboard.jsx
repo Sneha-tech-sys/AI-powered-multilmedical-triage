@@ -224,17 +224,17 @@ export default function Dashboard() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-sm flex items-center justify-between">
+        <div className="relative overflow-hidden rounded-2xl p-5 flex items-center justify-between text-white bg-gradient-to-br from-brand-600 to-brand-500 shadow-glow">
           <div>
-            <p className="text-xs font-medium text-slate-500 uppercase">Total Appointments</p>
-            <p className="font-heading text-2xl font-bold text-slate-800 mt-1">{stats.total}</p>
+            <p className="text-xs font-semibold text-white/80 uppercase tracking-wider">Total Appointments</p>
+            <p className="font-heading text-3xl font-extrabold mt-1">{stats.total}</p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
+          <div className="w-11 h-11 rounded-xl bg-white/20 backdrop-blur text-white flex items-center justify-center">
             <Calendar className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-sm flex items-center justify-between">
+        <div className="relative overflow-hidden rounded-2xl p-5 flex items-center justify-between card">
           <div>
             <p className="text-xs font-medium text-slate-500 uppercase">Upcoming</p>
             <p className="font-heading text-2xl font-bold text-brand-600 mt-1">{stats.upcoming}</p>
@@ -244,7 +244,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-sm flex items-center justify-between">
+        <div className="relative overflow-hidden rounded-2xl p-5 flex items-center justify-between card">
           <div>
             <p className="text-xs font-medium text-slate-500 uppercase">Total Spent</p>
             <p className="font-heading text-2xl font-bold text-slate-800 mt-1">
@@ -258,7 +258,7 @@ export default function Dashboard() {
       </div>
 
       {/* Tabs Navigation */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-soft overflow-hidden">
         <div className="border-b border-slate-200 flex overflow-x-auto">
           {TABS.map((tab) => {
             const Icon = tab.icon;

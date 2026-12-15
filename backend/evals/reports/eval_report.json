@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-15 06:58 UTC",
+  "generated_at": "2026-12-15 08:06 UTC",
   "triage_offline": {
     "mode": "offline keyword + safety layer",
-    "cases": 48,
+    "cases": 50,
     "by_language": {
       "All": {
-        "n": 48,
+        "n": 50,
         "specialty_top1": 1.0,
         "specialty_any": 1.0,
         "urgency_accuracy": 1.0
       },
       "English": {
-        "n": 24,
+        "n": 26,
         "specialty_top1": 1.0,
         "specialty_any": 1.0,
         "urgency_accuracy": 1.0
@@ -39,7 +39,7 @@
     },
     "latency_ms": {
       "p50": 0.04,
-      "p95": 0.09
+      "p95": 0.06
     },
     "failures": []
   },

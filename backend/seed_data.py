@@ -48,7 +48,7 @@ DOCTORS_SEED = [
         "bio": "Consultant Cardiologist focused on arrhythmias, women's heart health, and non-invasive cardiac diagnostics.",
         "initials": "PN",
         "fee": 1000,
-        "hospital": "Apollo City Medical Centre",
+        "hospital": "Sunrise City Medical Centre",
         "languages": ["English", "Malayalam", "Hindi"],
         "rating": 4.8,
         "available_days": ["Mon", "Wed", "Thu", "Fri", "Sat"],
@@ -336,7 +336,7 @@ DOCTORS_SEED = [
         "bio": "Mental health specialist focusing on panic disorders, insomnia, burnout recovery, and cognitive support.",
         "initials": "AQ",
         "fee": 1000,
-        "hospital": "Apollo City Medical Centre",
+        "hospital": "Sunrise City Medical Centre",
         "languages": ["English", "Hindi", "Urdu"],
         "rating": 4.7,
         "available_days": ["Mon", "Wed", "Thu", "Fri"],
@@ -386,7 +386,7 @@ DOCTOR_PORTRAITS: list[str] = [
 # Demo hospital locations (New Delhi) so verified doctors can be sorted by distance.
 HOSPITAL_LOCATIONS: dict[str, tuple[str, str, float, float]] = {
     "MediCare Heart & Vascular Institute": ("New Delhi", "Block B, Saket", 28.5245, 77.2066),
-    "Apollo City Medical Centre": ("New Delhi", "Sarita Vihar", 28.5402, 77.2830),
+    "Sunrise City Medical Centre": ("New Delhi", "Sarita Vihar", 28.5402, 77.2830),
     "MediCare Skin & Wellness Clinic": ("New Delhi", "Greater Kailash II", 28.5310, 77.2440),
     "Metro Multispeciality Hospital": ("New Delhi", "Preet Vihar", 28.6415, 77.2950),
     "MediCare Neurosciences Centre": ("New Delhi", "Vasant Kunj", 28.5200, 77.1580),
@@ -426,6 +426,9 @@ def seed_database() -> None:
             if item["name"] in existing_doctors:
                 existing_doc = existing_doctors[item["name"]]
                 existing_doc.photo_url = portrait_url
+                if existing_doc.hospital != item["hospital"]:  # keep renamed demo hospitals in sync
+                    existing_doc.hospital = item["hospital"]
+                    existing_doc.latitude = None
                 _apply_location(existing_doc)
                 doctors_to_process.append(existing_doc)
                 continue

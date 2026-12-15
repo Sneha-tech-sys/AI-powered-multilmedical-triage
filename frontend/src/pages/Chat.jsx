@@ -122,10 +122,11 @@ export default function Chat() {
   };
 
   return (
+    <div className="mesh-bg min-h-full">
     <div className="max-w-5xl mx-auto px-2.5 sm:px-6 lg:px-8 py-3 sm:py-8">
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col h-[calc(100dvh-11.5rem)] sm:h-[78vh] min-h-[420px] sm:min-h-[540px]">
+      <div className="glass bg-white/80 rounded-3xl overflow-hidden flex flex-col h-[calc(100dvh-11.5rem)] sm:h-[78vh] min-h-[420px] sm:min-h-[540px]">
         {/* Header Bar */}
-        <div className="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white">
+        <div className="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white/60">
           <div className="flex items-center gap-2.5 sm:gap-3">
             <AiGirlAvatar className="w-10 h-10 sm:w-12 sm:h-12 shrink-0" wave />
             <div className="min-w-0">
@@ -211,7 +212,7 @@ export default function Chat() {
         )}
 
         {/* Messages Feed */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4 sm:space-y-5 bg-ink-50">
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4 sm:space-y-5 bg-gradient-to-b from-ink-50/60 to-white/40">
           {messages.map((msg) => (
             <div key={msg.id} className="space-y-3">
               <div
@@ -226,8 +227,8 @@ export default function Chat() {
                 <div
                   className={`max-w-[82%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
                     msg.role === "user"
-                      ? "bg-brand-600 text-white rounded-br-sm shadow-sm"
-                      : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-sm"
+                      ? "bg-gradient-to-br from-brand-600 to-brand-500 text-white rounded-br-md shadow-glow animate-fade-up"
+                      : "bg-white border border-slate-200/80 text-slate-800 rounded-bl-md shadow-soft animate-fade-up"
                   }`}
                 >
                   {msg.content}
@@ -370,7 +371,7 @@ export default function Chat() {
             <button
               type="submit"
               disabled={!input.trim() || sending}
-              className="shrink-0 inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-full bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-50 transition-colors duration-200"
+              className="shrink-0 inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 text-white text-sm font-semibold shadow-glow hover:from-brand-700 hover:to-brand-600 disabled:opacity-50 disabled:shadow-none transition-all duration-200"
             >
               <span>Send</span>
               <Send className="w-4 h-4" />
@@ -378,6 +379,7 @@ export default function Chat() {
           </form>
         </div>
       </div>
+    </div>
     </div>
   );
 }

@@ -94,7 +94,7 @@ export default function Navbar() {
 
       {/* Main bar */}
       <div
-        className={`bg-white/95 backdrop-blur-md border-b transition-shadow duration-300 ${
+        className={`bg-white/75 backdrop-blur-xl backdrop-saturate-150 border-b transition-shadow duration-300 ${
           scrolled ? "border-ink-100 shadow-soft" : "border-transparent"
         }`}
       >

@@ -61,7 +61,7 @@ function VerifiedDoctorCard({ doc }) {
   return (
     <li className="group relative bg-white border border-slate-200 rounded-2xl p-3.5 flex items-center gap-3 shadow-sm hover:shadow-lift hover:border-brand-300 transition-all">
       <img
-        src={doc.photo_url}
+        src={doc.photo_url || doc.photo}
         alt=""
         loading="lazy"
         className="w-14 h-14 rounded-xl object-cover object-top bg-brand-50 shrink-0 ring-2 ring-white shadow"

@@ -80,6 +80,10 @@ SPECIALTY_KEYWORDS: dict[str, list[str]] = {
     ],
 }
 
+LOCATION_ONLY_KEYWORDS: frozenset[str] = frozenset(
+    {"arm", "leg", "haath", "pair", "हाथ", "पैर", "head", "सिर", "eye", "eyes"}
+)
+
 HIGH_URGENCY_KEYWORDS: list[str] = [
     "chest pain", "pain in my chest", "severe chest", "can't breathe",
     "cannot breathe", "difficulty breathing", "shortness of breath",
@@ -108,7 +112,8 @@ def match_specialties_from_text(text: str) -> list[str]:
     scores: list[tuple[int, str]] = []
 
     for specialty, keywords in SPECIALTY_KEYWORDS.items():
-        hits = sum(1 for kw in keywords if kw in normalized)
+        # Body-location words ("arm", "leg") say where, not what: "rash on my arms" is a skin problem.
+        hits = sum(0.5 if kw in LOCATION_ONLY_KEYWORDS else 1.0 for kw in keywords if kw in normalized)
         if hits > 0:
             scores.append((hits, specialty))
 
@@ -116,7 +121,9 @@ def match_specialties_from_text(text: str) -> list[str]:
         return ["General Physician"]
 
     scores.sort(key=lambda item: item[0], reverse=True)
-    ranked = [specialty for _, specialty in scores]
+    top_score = scores[0][0]
+    # Drop a runner-up that only matched on a body location when a real symptom matched elsewhere.
+    ranked = [specialty for score, specialty in scores if score >= 1 or top_score < 1]
     # A child's symptoms go to a pediatrician first, whatever organ is involved.
     if "Pediatrician" in ranked:
         ranked.remove("Pediatrician")

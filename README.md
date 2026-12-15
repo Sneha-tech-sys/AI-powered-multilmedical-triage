@@ -2,6 +2,29 @@
 
 A full-stack Hospital Management System & Multilingual AI Medical Triage web application built with **React (Vite + TailwindCSS)**, **FastAPI**, **PostgreSQL (SQLAlchemy + Alembic)**, **JWT authentication**, and an **OpenAI-compatible LLM** integration.
 
+## Screenshots
+
+| AI landing | Symptom chat → specialist + nearby care |
+| --- | --- |
+| ![AI landing](docs/screenshots/home.jpg) | ![AI chat](docs/screenshots/chat.jpg) |
+| **Doctors near me** (verified + OpenStreetMap clinics) | **Patient dashboard** (lab report analysis) |
+| ![Nearby](docs/screenshots/nearby.jpg) | ![Dashboard](docs/screenshots/dashboard.jpg) |
+
+## Live demo
+
+- **App:** _add your Vercel URL here_
+- **API docs:** _add your Render URL here_ `/docs`
+
+Demo accounts (created by `python seed_data.py`, demo data only):
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Patient | patient@medicare.local | Patient@123 |
+| Doctor | doctor1@medicare.local | Doctor@123 |
+| Admin | admin@medicare.local | Admin@123 |
+
+Payments run in sandbox mode, so no real money moves.
+
 ## Features
 
 - **AI Landing & Nearby Care (`/`, `/nearby`)**: Animated AI assistant in the centre of the home page asks "how can I help?" with starter questions; a question goes straight into the triage chat. Once the AI suggests a specialist, one tap shares location and shows (1) **verified MediCare doctors** sorted by distance, with slot booking, payment and video consult, and (2) **real nearby clinics & hospitals from OpenStreetMap** (Geoapify when `GEOAPIFY_API_KEY` is set, public Overpass mirrors otherwise) with call and directions. Only a ~100 m-rounded position is sent to the map provider; results are cached for 15 min.

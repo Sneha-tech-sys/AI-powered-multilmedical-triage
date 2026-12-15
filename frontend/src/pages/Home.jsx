@@ -122,85 +122,107 @@ export default function Home() {
   return (
     <div className="bg-white">
       {/* ───────────── AI landing ───────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-brand-50 via-white to-white">
+      <section className="relative overflow-hidden mesh-bg">
+        {/* drifting colour blobs */}
+        <div aria-hidden="true" className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-brand-200/50 blur-3xl animate-blob" />
+        <div aria-hidden="true" className="pointer-events-none absolute top-10 -right-24 w-[28rem] h-[28rem] rounded-full bg-lilac-300/30 blur-3xl animate-blob [animation-delay:-5s]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-mint-300/30 blur-3xl animate-blob [animation-delay:-9s]" />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.35] [background-image:radial-gradient(#AEDDE3_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]"
+          className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(#AEDDE3_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]"
         />
-        <div className="relative max-w-3xl mx-auto px-4 sm:px-6 pt-12 pb-28 lg:pt-16 lg:pb-36 text-center">
-          <div className="relative mx-auto w-32 h-32 sm:w-40 sm:h-40">
-            <span aria-hidden="true" className="absolute inset-0 rounded-full bg-brand-200/60 animate-ping [animation-duration:2.4s]" />
-            <span aria-hidden="true" className="absolute -inset-3 rounded-full border-2 border-brand-200 animate-pulse" />
-            <AiGirlAvatar className="relative w-full h-full drop-shadow-lg animate-float" />
+
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 pt-12 pb-32 lg:pt-16 lg:pb-40 text-center">
+          <div className="relative mx-auto w-36 h-36 sm:w-44 sm:h-44 animate-fade-up">
+            <span aria-hidden="true" className="absolute -inset-6 rounded-full bg-gradient-to-tr from-brand-300/40 via-mint-300/30 to-lilac-300/40 blur-2xl" />
+            <span aria-hidden="true" className="absolute inset-0 rounded-full border border-brand-300/60 animate-ping [animation-duration:3s]" />
+            <span aria-hidden="true" className="absolute -inset-3 rounded-full border border-dashed border-brand-300/70 animate-[spin_24s_linear_infinite]" />
+            <AiGirlAvatar className="relative w-full h-full drop-shadow-xl animate-float" />
+
+            {/* floating capability badges */}
+            <span className="hidden sm:flex absolute -left-40 top-6 glass rounded-2xl px-3 py-2 items-center gap-2 text-xs font-semibold text-ink-800 animate-float [animation-delay:-1s]">
+              <span className="w-7 h-7 rounded-lg bg-mint-100 text-mint-500 grid place-items-center"><ShieldCheck className="w-4 h-4" /></span>
+              Verified doctors
+            </span>
+            <span className="hidden sm:flex absolute -right-44 top-2 glass rounded-2xl px-3 py-2 items-center gap-2 text-xs font-semibold text-ink-800 animate-float [animation-delay:-2.5s]">
+              <span className="w-7 h-7 rounded-lg bg-lilac-100 text-lilac-500 grid place-items-center"><Languages className="w-4 h-4" /></span>
+              English · हिंदी · Hinglish
+            </span>
+            <span className="hidden sm:flex absolute -right-36 bottom-2 glass rounded-2xl px-3 py-2 items-center gap-2 text-xs font-semibold text-ink-800 animate-float [animation-delay:-0.5s]">
+              <span className="w-7 h-7 rounded-lg bg-brand-100 text-brand-600 grid place-items-center"><MapPin className="w-4 h-4" /></span>
+              Clinics near you
+            </span>
           </div>
 
-          <h1 className="mt-8 font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight text-ink-900">
-            Hi there! <span className="text-brand-600">How can I help you today?</span>
+          <span className="mt-8 inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs font-semibold text-brand-700 animate-fade-up [animation-delay:80ms]">
+            <span className="relative flex w-2 h-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-mint-400 opacity-75 animate-ping" />
+              <span className="relative inline-flex rounded-full w-2 h-2 bg-mint-500" />
+            </span>
+            AI health assistant · online 24×7
+          </span>
+
+          <h1 className="mt-5 font-heading text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.08] text-ink-900 animate-fade-up [animation-delay:120ms]">
+            Hi there! <br className="sm:hidden" />
+            <span className="text-gradient">How can I help you today?</span>
           </h1>
-          <p className="mt-4 text-lg text-ink-600 leading-relaxed">
+          <p className="mt-5 text-lg text-ink-600 leading-relaxed max-w-2xl mx-auto animate-fade-up [animation-delay:180ms]">
             Tell me what's bothering you, in English, हिंदी or Hinglish. I'll suggest the right specialist,
             find doctors near you, and help you book an appointment.
           </p>
 
           <form
-            className="mt-8"
+            className="mt-9 animate-fade-up [animation-delay:240ms]"
             onSubmit={(e) => {
               e.preventDefault();
               askAi();
             }}
           >
-            <div className="flex items-center gap-2 p-2 bg-white rounded-2xl border border-slate-200 shadow-lift focus-within:border-brand-500 transition-colors">
-              <MessageSquareHeart className="w-5 h-5 text-brand-600 ml-2.5 shrink-0" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="e.g. I have a headache and fever since yesterday"
-                aria-label="Describe your problem to the AI assistant"
-                className="flex-1 min-w-0 bg-transparent py-3 text-base text-ink-900 placeholder:text-ink-600/70 focus:outline-none"
-              />
-              <button type="submit" className="btn-primary px-5 py-3 shrink-0 inline-flex items-center gap-1.5">
-                Ask AI <ArrowRight className="w-4 h-4" />
-              </button>
+            <div className="relative group">
+              <span aria-hidden="true" className="absolute -inset-0.5 rounded-[1.35rem] bg-gradient-to-r from-brand-400 via-mint-400 to-lilac-400 opacity-40 blur group-focus-within:opacity-80 transition-opacity" />
+              <div className="relative flex items-center gap-2 p-2 rounded-[1.25rem] glass bg-white/90">
+                <span className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 grid place-items-center ml-1 shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </span>
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="e.g. I have a headache and fever since yesterday"
+                  aria-label="Describe your problem to the AI assistant"
+                  className="flex-1 min-w-0 bg-transparent py-3 text-base text-ink-900 placeholder:text-ink-600/60 focus:outline-none"
+                />
+                <button type="submit" className="btn-primary px-5 py-3 shrink-0">
+                  Ask AI <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </form>
 
-          <div className="mt-5 flex flex-wrap justify-center gap-2 text-sm">
+          <div className="mt-6 flex flex-wrap justify-center gap-2 animate-fade-up [animation-delay:300ms]">
             {STARTER_QUESTIONS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => askAi(q)}
-                className="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-ink-700 hover:border-brand-600 hover:text-brand-700 transition-colors"
-              >
-                {q}
+              <button key={q} type="button" onClick={() => askAi(q)} className="chip">
+                <MessageSquareHeart className="w-3.5 h-3.5 text-brand-500" /> {q}
               </button>
             ))}
             <Link
               to="/nearby"
-              className="px-3.5 py-2 rounded-full bg-brand-600 text-white font-semibold hover:bg-brand-700 inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-ink-900 text-white text-sm font-semibold hover:bg-ink-800 hover:-translate-y-px transition-all shadow-lift"
             >
-              <MapPin className="w-4 h-4" /> Doctors near me
+              <MapPin className="w-4 h-4 text-mint-300" /> Doctors near me
             </Link>
           </div>
 
-          <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-ink-700">
-            {[
-              [ShieldCheck, "Verified doctors"],
-              [Languages, "Hindi · English · Hinglish"],
-              [MapPin, "Nearby clinics"],
-            ].map(([Icon, label]) => (
-              <li key={label} className="flex items-center gap-1.5">
-                <Icon className="w-4 h-4 text-brand-600" /> {label}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-8 text-xs text-ink-600/80 flex items-center justify-center gap-1.5 animate-fade-up [animation-delay:360ms]">
+            <ShieldCheck className="w-3.5 h-3.5 text-brand-500" />
+            Guidance only, not a diagnosis. In an emergency call 108 / 112.
+          </p>
         </div>
       </section>
 
       {/* ───────────── Quick actions (overlap hero) ───────────── */}
       <section className="relative z-10 -mt-16 lg:-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 bg-white rounded-3xl border border-slate-200 shadow-lift overflow-hidden">
+          <div className="grid grid-cols-2 lg:grid-cols-4 glass bg-white/85 rounded-3xl overflow-hidden">
             {QUICK_ACTIONS.map((a, i) => {
               const Icon = a.icon;
               const body = (
@@ -208,8 +230,8 @@ export default function Home() {
                   <span
                     className={`w-12 h-12 rounded-2xl grid place-items-center shrink-0 transition-colors ${
                       a.danger
-                        ? "bg-red-50 text-red-600 group-hover:bg-red-600 group-hover:text-white"
-                        : "bg-brand-50 text-brand-600 group-hover:bg-brand-600 group-hover:text-white"
+                        ? "bg-red-50 text-red-600 group-hover:bg-red-600 group-hover:text-white group-hover:scale-110"
+                        : "bg-gradient-to-br from-brand-50 to-mint-100 text-brand-600 group-hover:from-brand-600 group-hover:to-brand-500 group-hover:text-white group-hover:scale-110 group-hover:shadow-glow"
                     }`}
                   >
                     <Icon className="w-6 h-6" />

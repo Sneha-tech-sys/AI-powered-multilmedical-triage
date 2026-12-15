@@ -42,7 +42,7 @@ export default function DoctorCard({ doctor, variant = "full" }) {
   }
 
   return (
-    <article className="group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-brand-300 hover:shadow-lift transition-all duration-300 flex flex-col">
+    <article className="group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-soft hover:border-brand-300 hover:shadow-lift hover:-translate-y-1 transition-all duration-300 flex flex-col">
       <Link
         to={`/doctors/${doctor.id}`}
         className="relative block bg-gradient-to-b from-brand-50 to-brand-100/60 overflow-hidden"

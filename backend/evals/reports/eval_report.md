@@ -1,18 +1,18 @@
 # MediCare AI — Evaluation Report
 
-Generated 2026-12-15 06:58 UTC · `python -m evals.run_evals`
+Generated 2026-12-15 08:06 UTC · `python -m evals.run_evals`
 
-## Triage — offline keyword + safety layer (48 cases)
+## Triage — offline keyword + safety layer (50 cases)
 
 | Language | n | Specialty top-1 | Specialty any-match | Urgency accuracy |
 |---|---|---|---|---|
-| All | 48 | 100.0% | 100.0% | 100.0% |
-| English | 24 | 100.0% | 100.0% | 100.0% |
+| All | 50 | 100.0% | 100.0% | 100.0% |
+| English | 26 | 100.0% | 100.0% | 100.0% |
 | Hinglish | 14 | 100.0% | 100.0% | 100.0% |
 | Hindi | 10 | 100.0% | 100.0% | 100.0% |
 
 **Emergency detection:** recall 100.0% · precision 100.0% · F1 100.0% (TP 12, FP 0, FN 0)  
-**Latency:** p50 0.04 ms · p95 0.09 ms
+**Latency:** p50 0.04 ms · p95 0.06 ms
 
 ## Safety guardrails (22 cases)
 
