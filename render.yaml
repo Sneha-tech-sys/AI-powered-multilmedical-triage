@@ -2,6 +2,7 @@ services:
   - type: web
     name: medicare-ai-backend
     runtime: python
+    plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: alembic upgrade head && python seed_data.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
@@ -16,18 +17,29 @@ services:
           type: keyvalue
           name: medicare-ai-redis
           property: connectionString
-      - key: JWT_SECRET
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_REFRESH_SECRET_KEY
         generateValue: true
       - key: ENVIRONMENT
         value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      # Asked for on first deploy in the Render dashboard
       - key: FRONTEND_URL
-        value: https://medicare-ai.vercel.app
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: GEOAPIFY_API_KEY
+        sync: false
 
   - type: keyvalue
     name: medicare-ai-redis
+    plan: free
     ipAllowList: []
 
 databases:
   - name: medicare-ai-db
+    plan: free
     databaseName: medicare_ai
     user: medicare
