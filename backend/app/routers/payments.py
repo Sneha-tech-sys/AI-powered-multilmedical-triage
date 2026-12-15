@@ -18,6 +18,19 @@ router = APIRouter(prefix="/api/payments", tags=["Payments"])
 settings = get_settings()
 
 
+def razorpay_enabled() -> bool:
+    """Real Razorpay checkout is used only when both keys are configured."""
+    return bool(settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET)
+
+
+@router.get("/config")
+def payment_config():
+    """Tell the frontend whether to open Razorpay Checkout or the demo flow (key id is public)."""
+    if razorpay_enabled():
+        return {"mode": "razorpay", "key_id": settings.RAZORPAY_KEY_ID}
+    return {"mode": "sandbox", "key_id": None}
+
+
 def _serialize_payment(
     payment: Payment,
     razorpay_order_id: str | None = None,
@@ -100,7 +113,7 @@ def create_payment(
         razorpay_key_id: str | None = None
         txn_id = f"pay_rzp_sbx_{uuid.uuid4().hex[:12]}"
 
-        if settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET:
+        if razorpay_enabled():
             amount_paise = int(appointment.doctor.fee) * 100
             rzp_resp = httpx.post(
                 "https://api.razorpay.com/v1/orders",
@@ -191,9 +204,15 @@ def verify_payment(
         if not payment:
             raise HTTPException(status_code=404, detail="Payment record not found.")
 
-        if payload.razorpay_order_id and payload.razorpay_payment_id and payload.razorpay_signature:
-            if not settings.RAZORPAY_KEY_SECRET:
-                raise HTTPException(status_code=400, detail="Razorpay secret is not configured.")
+        if payment.status == "success":
+            return _serialize_payment(payment)
+
+        if razorpay_enabled():
+            # Real gateway: never confirm without a valid Razorpay signature for this order.
+            if not (payload.razorpay_order_id and payload.razorpay_payment_id and payload.razorpay_signature):
+                raise HTTPException(status_code=400, detail="Payment not completed on Razorpay.")
+            if payload.razorpay_order_id != payment.transaction_id:
+                raise HTTPException(status_code=400, detail="Razorpay order does not match this payment.")
             body = f"{payload.razorpay_order_id}|{payload.razorpay_payment_id}".encode("utf-8")
             expected_sig = hmac.new(
                 settings.RAZORPAY_KEY_SECRET.encode("utf-8"),

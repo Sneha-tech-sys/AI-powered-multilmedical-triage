@@ -64,6 +64,8 @@ export default function Payment() {
   const [paying, setPaying] = useState(false);
   const [payingRazorpay, setPayingRazorpay] = useState(false);
   const [errors, setErrors] = useState({});
+  // "razorpay" when the server has Razorpay keys, otherwise "sandbox" (demo, no real money)
+  const [payMode, setPayMode] = useState(null);
   const [form, setForm] = useState({
     card_holder: "",
     card_number: "",
@@ -85,6 +87,10 @@ export default function Payment() {
       }
     }
     loadAppointment();
+    api
+      .get("/api/payments/config")
+      .then((res) => active && setPayMode(res.data.mode))
+      .catch(() => active && setPayMode("sandbox"));
     return () => {
       active = false;
     };
@@ -154,14 +160,12 @@ export default function Payment() {
         return;
       }
 
-      // Sandbox fallback if Razorpay script or keys are unavailable
-      await api.post("/api/payments/verify", {
-        payment_id: orderData.id,
-        transaction_id: orderData.transaction_id,
-        appointment_id: Number(appointmentId),
-      });
-      showToast("Payment successful! Appointment confirmed.", "success");
-      navigate("/dashboard", { replace: true });
+      showToast(
+        loaded
+          ? "Razorpay is not configured on the server yet."
+          : "Couldn't load Razorpay. Check your internet connection and try again.",
+        "error"
+      );
     } catch (err) {
       showToast(extractErrorMessage(err, "Unable to initiate Razorpay checkout."), "error");
     } finally {
@@ -230,7 +234,9 @@ export default function Payment() {
           Consultation Payment
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Pay securely with Razorpay Test Checkout (UPI, Cards, Netbanking) or sandbox card.
+          {payMode === "sandbox"
+            ? "Demo mode: no real money is charged."
+            : "Pay securely with UPI / QR, cards, netbanking or wallets via Razorpay."}
         </p>
       </div>
 
@@ -277,7 +283,11 @@ export default function Payment() {
 
             <div className="flex items-center gap-2 text-xs text-slate-500 bg-brand-50 border border-slate-200 rounded-xl p-3">
               <ShieldCheck className="w-4 h-4 text-brand-600 shrink-0" />
-              <span>Razorpay Test Mode: Use test UPI/card details — no real money charged.</span>
+              <span>
+                {payMode === "sandbox"
+                  ? "Demo mode: online payments are not switched on yet, so no money is charged."
+                  : "Payments are processed by Razorpay. We never see your card or bank details."}
+              </span>
             </div>
           </div>
         </div>
@@ -285,6 +295,7 @@ export default function Payment() {
         {/* Razorpay Checkout + Sandbox Card Fallback */}
         <div className="md:col-span-7 space-y-5">
           {/* Primary Razorpay Gateway Card */}
+          {payMode === "razorpay" && (
           <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -294,12 +305,19 @@ export default function Payment() {
                 </h2>
               </div>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-600 border border-slate-200">
-                Test Mode Active
+                Secure
               </span>
             </div>
             <p className="text-xs text-slate-600">
-              Supports UPI, Credit/Debit Cards, Netbanking, and Wallets via Razorpay.
+              Scan a UPI QR code or pay with any UPI app, debit/credit card, netbanking or wallet.
             </p>
+            <div className="flex flex-wrap gap-1.5">
+              {["UPI / QR", "Cards", "Netbanking", "Wallets"].map((m) => (
+                <span key={m} className="px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-medium">
+                  {m}
+                </span>
+              ))}
+            </div>
             <button
               type="button"
               onClick={handleRazorpayCheckout}
@@ -315,13 +333,16 @@ export default function Payment() {
             </button>
           </div>
 
-          {/* Secondary Sandbox Card Form */}
+          )}
+
+          {/* Demo card form: only when Razorpay keys are not configured */}
+          {payMode === "sandbox" && (
           <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-brand-600" />
                 <h2 className="font-heading font-semibold text-base text-slate-900">
-                  Direct Card (Sandbox Fallback)
+                  Demo payment
                 </h2>
               </div>
               <button
@@ -427,10 +448,11 @@ export default function Payment() {
                 className="w-full mt-2 py-2.5 rounded-full border border-slate-200 text-slate-700 font-medium text-sm hover:border-brand-600 hover:text-brand-600 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
               >
                 <Lock className="w-4 h-4" />
-                <span>{paying ? "Processing..." : `Pay ₹${appointment.fee} (Sandbox Card)`}</span>
+                <span>{paying ? "Processing..." : `Pay ₹${appointment.fee} (demo)`}</span>
               </button>
             </form>
           </div>
+          )}
         </div>
       </div>
     </div>
