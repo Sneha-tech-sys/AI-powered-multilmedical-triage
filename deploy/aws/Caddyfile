@@ -1,0 +1,11 @@
+# Caddy fetches a free Let's Encrypt HTTPS certificate for {$DOMAIN} automatically.
+{$DOMAIN} {
+	encode gzip
+
+	# FastAPI interactive API docs
+	@apidocs path /docs /docs/* /openapi.json /redoc
+	reverse_proxy @apidocs backend:8000
+
+	# Everything else: the React app (its nginx proxies /api/ to the backend)
+	reverse_proxy frontend:80
+}

@@ -17,3 +17,6 @@ backend/uploads/
 .pytest_cache/
 backend/.pytest_cache/
 .locust*
+
+# AWS deploy secrets
+deploy/aws/.env
