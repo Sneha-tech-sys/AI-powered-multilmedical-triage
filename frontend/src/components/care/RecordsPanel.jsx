@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { ClipboardPaste, ExternalLink, FileText, HelpCircle, Trash2, Upload, Volume2, X } from "lucide-react";
+import { Activity, ClipboardPaste, ExternalLink, FileText, HelpCircle, Trash2, Upload, Volume2, X } from "lucide-react";
 import api, { extractErrorMessage } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
 import { speakText } from "../../hooks/useSpeech";
 import { useClipboardImage } from "../../hooks/useClipboardImage";
 import { BigButton, Card, EmptyState, Field, StatusBadge, inputClass } from "./ui";
+import { LabAnalysisView, LabTrends } from "./LabAnalysis";
 
 const TYPES = [
   { key: "report", label: "Lab report" },
@@ -23,6 +24,7 @@ export default function RecordsPanel({ language }) {
   const [uploading, setUploading] = useState(false);
   const [openId, setOpenId] = useState(null);
   const [preview, setPreview] = useState("");
+  const [trendKey, setTrendKey] = useState(0);
 
   // Show a thumbnail for images so the patient can see what was pasted/chosen
   useEffect(() => {
@@ -73,6 +75,7 @@ export default function RecordsPanel({ language }) {
       setTitle("");
       setRecords((r) => [res.data, ...r]);
       setOpenId(res.data.id);
+      setTrendKey((k) => k + 1);
     } catch (err) {
       showToast(extractErrorMessage(err), "error");
     } finally {
@@ -96,12 +99,14 @@ export default function RecordsPanel({ language }) {
     try {
       await api.delete(`/api/care/records/${rec.id}`);
       setRecords((r) => r.filter((x) => x.id !== rec.id));
+      setTrendKey((k) => k + 1);
     } catch (err) {
       showToast(extractErrorMessage(err), "error");
     }
   };
 
   return (
+    <div className="space-y-5">
     <div className="grid lg:grid-cols-[1fr,1.6fr] gap-5">
       <Card title="Report upload karein" icon={Upload}>
         <p className="text-slate-600 mb-4">
@@ -186,7 +191,9 @@ export default function RecordsPanel({ language }) {
                     <div className="px-4 pb-4 space-y-4 border-t border-slate-100 pt-4">
                       <p className="text-base leading-relaxed text-ink-800 whitespace-pre-line">{rec.ai_summary}</p>
 
-                      {data.key_values?.length > 0 && (
+                      {data.lab_analysis && <LabAnalysisView lab={data.lab_analysis} />}
+
+                      {!data.lab_analysis && data.key_values?.length > 0 && (
                         <table className="w-full text-sm">
                           <caption className="text-left font-semibold text-ink-900 mb-1">Mukhya values</caption>
                           <tbody>
@@ -234,6 +241,10 @@ export default function RecordsPanel({ language }) {
           </ul>
         )}
       </Card>
+    </div>
+    <Card title="Lab trends · Samay ke saath badlav" icon={Activity}>
+      <LabTrends refreshKey={trendKey} />
+    </Card>
     </div>
   );
 }

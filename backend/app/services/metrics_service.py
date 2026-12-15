@@ -57,3 +57,26 @@ def record_pii_redaction(count: int) -> None:
 
 def set_active_chat_sessions(count: int) -> None:
     active_chat_sessions.set(max(0, int(count)))
+
+
+lab_values_parsed_total = Counter(
+    "lab_values_parsed_total",
+    "Lab values extracted and classified from uploaded reports",
+)
+
+lab_values_unverified_total = Counter(
+    "lab_values_unverified_total",
+    "LLM-reported lab values not found in the source document (possible hallucinations)",
+)
+
+lab_critical_reports_total = Counter(
+    "lab_critical_reports_total",
+    "Uploaded reports containing at least one critical lab value",
+)
+
+
+def record_lab_analysis(parsed: int, unverified: int, critical: bool) -> None:
+    lab_values_parsed_total.inc(parsed)
+    lab_values_unverified_total.inc(unverified)
+    if critical:
+        lab_critical_reports_total.inc()

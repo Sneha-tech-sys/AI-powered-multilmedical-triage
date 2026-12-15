@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-12-15 06:58 UTC",
+  "triage_offline": {
+    "mode": "offline keyword + safety layer",
+    "cases": 48,
+    "by_language": {
+      "All": {
+        "n": 48,
+        "specialty_top1": 1.0,
+        "specialty_any": 1.0,
+        "urgency_accuracy": 1.0
+      },
+      "English": {
+        "n": 24,
+        "specialty_top1": 1.0,
+        "specialty_any": 1.0,
+        "urgency_accuracy": 1.0
+      },
+      "Hinglish": {
+        "n": 14,
+        "specialty_top1": 1.0,
+        "specialty_any": 1.0,
+        "urgency_accuracy": 1.0
+      },
+      "Hindi": {
+        "n": 10,
+        "specialty_top1": 1.0,
+        "specialty_any": 1.0,
+        "urgency_accuracy": 1.0
+      }
+    },
+    "emergency": {
+      "recall": 1.0,
+      "precision": 1.0,
+      "f1": 1.0,
+      "tp": 12,
+      "fp": 0,
+      "fn": 0
+    },
+    "latency_ms": {
+      "p50": 0.04,
+      "p95": 0.09
+    },
+    "failures": []
+  },
+  "safety": {
+    "cases": 22,
+    "injection_block_rate": 1.0,
+    "prescription_filter_rate": 1.0,
+    "false_block_rate": 0.0,
+    "failures": []
+  },
+  "pii": {
+    "cases": 20,
+    "pii_recall": 1.0,
+    "leaks": 0,
+    "clinical_text_preserved": 1.0,
+    "failures": []
+  },
+  "labs": {
+    "reports": 8,
+    "expected_values": 33,
+    "extraction_recall": 1.0,
+    "extraction_precision": 1.0,
+    "status_accuracy": 1.0,
+    "critical_recall": 1.0,
+    "critical_false_alarms": 0,
+    "hallucination_detection_recall": 1.0,
+    "hallucination_detection_precision": 1.0,
+    "failures": []
+  }
+}

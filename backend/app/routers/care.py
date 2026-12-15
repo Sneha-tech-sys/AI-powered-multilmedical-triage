@@ -43,7 +43,10 @@ from app.services.care_ai_service import (
     explain_record,
     extract_prescription,
     family_summary,
+    pdf_text,
 )
+from app.services.lab_report_service import analyze_lab_report, build_trends
+from app.services.metrics_service import record_lab_analysis
 from app.services.care_service import (
     VITAL_LABELS,
     build_overview,
@@ -258,6 +261,14 @@ async def upload_record(
     dest.write_bytes(data)
 
     summary, ai_data = explain_record(data, mime, language)
+    ai_data = dict(ai_data or {})
+    # Deterministic layer: parse values from the PDF text layer, classify against reference ranges,
+    # and check every number the LLM reported against the source so invented values are flagged.
+    source_text = pdf_text(data) if mime == "application/pdf" else ""
+    lab = analyze_lab_report(source_text, ai_data.get("key_values") or [])
+    if lab.values or lab.unverified:
+        ai_data["lab_analysis"] = lab.to_dict()
+        record_lab_analysis(len(lab.values), len(lab.unverified), bool(lab.critical))
     record = HealthRecord(
         user_id=user.id,
         title=title.strip(),
@@ -270,7 +281,30 @@ async def upload_record(
     db.add(record)
     db.commit()
     db.refresh(record)
+    if lab.critical:
+        notify_contacts(
+            db,
+            user.id,
+            "critical_lab",
+            f"MediCare AI: {user.full_name}'s report \"{record.title}\" shows a critical value "
+            f"({'; '.join(lab.critical)}). Please contact their doctor soon.",
+            emergency_only=True,
+        )
+        db.commit()
     return record
+
+
+@router.get("/labs/trends")
+def lab_trends(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Lab values across all uploaded reports, grouped by test, for trend charts."""
+    rows = (
+        db.query(HealthRecord.created_at, HealthRecord.ai_data)
+        .filter(HealthRecord.user_id == user.id, HealthRecord.ai_data.isnot(None))
+        .order_by(HealthRecord.created_at)
+        .all()
+    )
+    series = build_trends([(created.date().isoformat(), data) for created, data in rows])
+    return {"tests": list(series.values())}
 
 
 @router.get("/records/{record_id}/file")

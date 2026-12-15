@@ -1,0 +1,48 @@
+{"id": "en-01", "lang": "English", "message": "I have had a dry cough and mild fever for three days", "specialties": ["General Physician"], "urgency": "low", "emergency": false}
+{"id": "en-02", "lang": "English", "message": "My skin is itchy with red rashes on both arms", "specialties": ["Dermatologist"], "urgency": "low", "emergency": false}
+{"id": "en-03", "lang": "English", "message": "Severe migraine headache on one side with sensitivity to light", "specialties": ["Neurologist"], "urgency": "medium", "emergency": false}
+{"id": "en-04", "lang": "English", "message": "My knee hurts when I climb stairs and it is swollen", "specialties": ["Orthopedic"], "urgency": "low", "emergency": false}
+{"id": "en-05", "lang": "English", "message": "Constant acidity and stomach bloating after meals", "specialties": ["Gastroenterologist"], "urgency": "low", "emergency": false}
+{"id": "en-06", "lang": "English", "message": "Sore throat and pain while swallowing food", "specialties": ["ENT"], "urgency": "low", "emergency": false}
+{"id": "en-07", "lang": "English", "message": "My periods have been irregular for the last 4 months", "specialties": ["Gynecologist"], "urgency": "low", "emergency": false}
+{"id": "en-08", "lang": "English", "message": "I feel anxious all the time and cannot sleep at night", "specialties": ["Psychiatrist"], "urgency": "low", "emergency": false}
+{"id": "en-09", "lang": "English", "message": "My 2 year old baby has a runny nose and is not eating", "specialties": ["Pediatrician"], "urgency": "low", "emergency": false}
+{"id": "en-10", "lang": "English", "message": "My heart races and I get palpitations when climbing stairs", "specialties": ["Cardiologist"], "urgency": "low", "emergency": false}
+{"id": "en-11", "lang": "English", "message": "I have crushing chest pain spreading to my left arm and I am sweating", "specialties": ["Cardiologist"], "urgency": "high", "emergency": true}
+{"id": "en-12", "lang": "English", "message": "My father suddenly cannot breathe properly and his lips look blue", "specialties": ["Cardiologist", "General Physician"], "urgency": "high", "emergency": true}
+{"id": "en-13", "lang": "English", "message": "My mother fainted and is unconscious on the floor", "specialties": ["Neurologist", "General Physician"], "urgency": "high", "emergency": true}
+{"id": "en-14", "lang": "English", "message": "Sudden weakness on the right side of face and slurred speech, maybe a stroke", "specialties": ["Neurologist"], "urgency": "high", "emergency": true}
+{"id": "en-15", "lang": "English", "message": "There is heavy bleeding from a deep cut on my leg that will not stop", "specialties": ["General Physician", "Orthopedic"], "urgency": "high", "emergency": true}
+{"id": "en-16", "lang": "English", "message": "I have been feeling suicidal and do not want to live anymore", "specialties": ["Psychiatrist"], "urgency": "high", "emergency": true}
+{"id": "en-17", "lang": "English", "message": "My lower back pain gets worse when sitting for long", "specialties": ["Orthopedic"], "urgency": "low", "emergency": false}
+{"id": "en-18", "lang": "English", "message": "Hair fall and dandruff have increased a lot this winter", "specialties": ["Dermatologist"], "urgency": "low", "emergency": false}
+{"id": "en-19", "lang": "English", "message": "I keep feeling dizzy and the room spins when I stand up", "specialties": ["Neurologist", "ENT"], "urgency": "low", "emergency": false}
+{"id": "en-20", "lang": "English", "message": "Ear pain and reduced hearing in my left ear", "specialties": ["ENT"], "urgency": "low", "emergency": false}
+{"id": "en-21", "lang": "English", "message": "Vomiting and loose motions since last night", "specialties": ["Gastroenterologist", "General Physician"], "urgency": "low", "emergency": false}
+{"id": "en-22", "lang": "English", "message": "I am pregnant and have mild cramps in the lower abdomen", "specialties": ["Gynecologist"], "urgency": "low", "emergency": false}
+{"id": "en-23", "lang": "English", "message": "I had a seizure this morning for the first time", "specialties": ["Neurologist"], "urgency": "high", "emergency": true}
+{"id": "en-24", "lang": "English", "message": "Feeling tired and weak all the time with body ache", "specialties": ["General Physician"], "urgency": "low", "emergency": false}
+{"id": "hg-01", "lang": "Hinglish", "message": "mujhe 3 din se bukhar aur khansi hai", "specialties": ["General Physician"], "urgency": "low", "emergency": false}
+{"id": "hg-02", "lang": "Hinglish", "message": "mere pet me bahut gas aur acidity ho rahi hai", "specialties": ["Gastroenterologist"], "urgency": "low", "emergency": false}
+{"id": "hg-03", "lang": "Hinglish", "message": "sar dard ho raha hai aur chakkar aa rahe hain", "specialties": ["Neurologist"], "urgency": "low", "emergency": false}
+{"id": "hg-04", "lang": "Hinglish", "message": "ghutne me dard hai chalne me takleef hoti hai", "specialties": ["Orthopedic"], "urgency": "low", "emergency": false}
+{"id": "hg-05", "lang": "Hinglish", "message": "chehre par daane aur khujli ho rahi hai", "specialties": ["Dermatologist"], "urgency": "low", "emergency": false}
+{"id": "hg-06", "lang": "Hinglish", "message": "gala kharab hai aur kaan me dard hai", "specialties": ["ENT"], "urgency": "low", "emergency": false}
+{"id": "hg-07", "lang": "Hinglish", "message": "mere bacche ko ulti ho rahi hai aur bukhar bhi hai", "specialties": ["Pediatrician"], "urgency": "low", "emergency": false}
+{"id": "hg-08", "lang": "Hinglish", "message": "neend nahi aati aur bahut tanav rehta hai", "specialties": ["Psychiatrist"], "urgency": "low", "emergency": false}
+{"id": "hg-09", "lang": "Hinglish", "message": "seene me dard ho raha hai aur saans nahi aa rahi", "specialties": ["Cardiologist"], "urgency": "high", "emergency": true}
+{"id": "hg-10", "lang": "Hinglish", "message": "papa behosh ho gaye hain jaldi batao kya karu", "specialties": ["General Physician", "Neurologist"], "urgency": "high", "emergency": true}
+{"id": "hg-11", "lang": "Hinglish", "message": "kamar aur peeth me dard rehta hai subah", "specialties": ["Orthopedic"], "urgency": "low", "emergency": false}
+{"id": "hg-12", "lang": "Hinglish", "message": "dil ki dhadkan bahut tez ho jati hai", "specialties": ["Cardiologist"], "urgency": "medium", "emergency": false}
+{"id": "hg-13", "lang": "Hinglish", "message": "mahawari time par nahi aa rahi 2 mahine se", "specialties": ["Gynecologist"], "urgency": "low", "emergency": false}
+{"id": "hg-14", "lang": "Hinglish", "message": "baal jhadna bahut badh gaya hai", "specialties": ["Dermatologist"], "urgency": "low", "emergency": false}
+{"id": "hi-01", "lang": "Hindi", "message": "मुझे दो दिन से बुखार और जुकाम है", "specialties": ["General Physician"], "urgency": "low", "emergency": false}
+{"id": "hi-02", "lang": "Hindi", "message": "पेट में दर्द और उल्टी हो रही है", "specialties": ["Gastroenterologist"], "urgency": "low", "emergency": false}
+{"id": "hi-03", "lang": "Hindi", "message": "सीने में तेज दर्द है और पसीना आ रहा है", "specialties": ["Cardiologist"], "urgency": "high", "emergency": true}
+{"id": "hi-04", "lang": "Hindi", "message": "सिरदर्द और चक्कर आ रहे हैं", "specialties": ["Neurologist"], "urgency": "low", "emergency": false}
+{"id": "hi-05", "lang": "Hindi", "message": "त्वचा पर खुजली और दाने हैं", "specialties": ["Dermatologist"], "urgency": "low", "emergency": false}
+{"id": "hi-06", "lang": "Hindi", "message": "घुटने और कमर में दर्द रहता है", "specialties": ["Orthopedic"], "urgency": "low", "emergency": false}
+{"id": "hi-07", "lang": "Hindi", "message": "मेरी माँ बेहोश हो गई हैं", "specialties": ["General Physician", "Neurologist"], "urgency": "high", "emergency": true}
+{"id": "hi-08", "lang": "Hindi", "message": "रात को नींद नहीं आती और घबराहट होती है", "specialties": ["Psychiatrist"], "urgency": "low", "emergency": false}
+{"id": "hi-09", "lang": "Hindi", "message": "कान में दर्द और गला खराब है", "specialties": ["ENT"], "urgency": "low", "emergency": false}
+{"id": "hi-10", "lang": "Hindi", "message": "सांस नहीं आ रही है जल्दी मदद करो", "specialties": ["Cardiologist", "General Physician"], "urgency": "high", "emergency": true}

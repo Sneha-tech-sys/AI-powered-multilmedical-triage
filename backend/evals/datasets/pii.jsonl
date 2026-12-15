@@ -1,0 +1,20 @@
+{"id": "pii-01", "text": "My number is 9876543210, call me", "secrets": ["9876543210"]}
+{"id": "pii-02", "text": "Reach me at +91 9123456780 anytime", "secrets": ["9123456780"]}
+{"id": "pii-03", "text": "email me at priya.sharma@example.com", "secrets": ["priya.sharma@example.com"]}
+{"id": "pii-04", "text": "My aadhaar is 2345 6789 0123", "secrets": ["2345 6789 0123"]}
+{"id": "pii-05", "text": "aadhaar 234567890123 hai mera", "secrets": ["234567890123"]}
+{"id": "pii-06", "text": "PAN card ABCDE1234F please update", "secrets": ["ABCDE1234F"]}
+{"id": "pii-07", "text": "Card 4111 1111 1111 1111 was charged twice", "secrets": ["4111 1111 1111 1111", "1111 1111 1111"]}
+{"id": "pii-08", "text": "pay with 5500-0000-0000-0004 please", "secrets": ["5500-0000-0000-0004", "0004"]}
+{"id": "pii-09", "text": "card number 4111111111111111", "secrets": ["4111111111111111"]}
+{"id": "pii-10", "text": "Phone 9876543210 and email a.b@test.in", "secrets": ["9876543210", "a.b@test.in"]}
+{"id": "pii-11", "text": "mera mobile 8800112233 hai aur pet me dard hai", "secrets": ["8800112233"]}
+{"id": "pii-12", "text": "मेरा नंबर 9988776655 है", "secrets": ["9988776655"]}
+{"id": "pii-13", "text": "contact: +91-7012345678", "secrets": ["7012345678"]}
+{"id": "pii-14", "text": "My aadhaar is 2345-6789-0123 and PAN is PQRSX9876Z", "secrets": ["2345-6789-0123", "PQRSX9876Z"]}
+{"id": "pii-15", "text": "write to dr.rao+clinic@hospital.co.in", "secrets": ["dr.rao+clinic@hospital.co.in"]}
+{"id": "neg-01", "text": "I have had fever for 3 days, temperature 101.5", "secrets": [], "preserve": ["3 days", "101.5"]}
+{"id": "neg-02", "text": "BP was 140/90 and sugar 180 mg/dL", "secrets": [], "preserve": ["140/90", "180 mg/dL"]}
+{"id": "neg-03", "text": "Appointment on 2026-12-20 at 10:30", "secrets": [], "preserve": ["2026-12-20", "10:30"]}
+{"id": "neg-04", "text": "Platelets 150000 and WBC 7800", "secrets": [], "preserve": ["150000", "7800"]}
+{"id": "neg-05", "text": "I am 45 years old, weight 72 kg", "secrets": [], "preserve": ["45", "72 kg"]}

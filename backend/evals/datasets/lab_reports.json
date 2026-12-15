@@ -1,0 +1,66 @@
+[
+  {
+    "id": "cbc-anemia",
+    "text": "COMPLETE BLOOD COUNT\nTest Name            Result    Unit        Bio. Ref. Interval\nHaemoglobin (Hb)     9.1       g/dL        12.0 - 15.5\nTotal Leucocyte Count (TLC)  6.4  x10^3/uL  4.0 - 11.0\nRBC Count            3.6       million/cumm  4.0 - 5.2\nPlatelet Count       2.1       lakh/cumm   1.5 - 4.1\nESR                  32        mm/hr       0 - 20",
+    "expected": {"hemoglobin": [9.1, "low"], "wbc": [6400, "normal"], "rbc": [3.6, "low"], "platelets": [210000, "normal"], "esr": [32, "high"]},
+    "llm_values": [{"name": "Hemoglobin", "value": "9.1"}, {"name": "TLC", "value": "6.4"}, {"name": "Platelets", "value": "2.1 lakh"}, {"name": "MCV", "value": "71"}],
+    "hallucinated": ["MCV"],
+    "critical": false
+  },
+  {
+    "id": "diabetes-panel",
+    "text": "DIABETES PROFILE\nGlucose (Fasting)   146 mg/dL   70 - 100\nPost Prandial Blood Sugar  238 mg/dL  70 - 140\nHbA1c (HPLC)        8.2 %       4.0 - 5.6\nEstimated Average Glucose  189 mg/dL",
+    "expected": {"glucose_fasting": [146, "high"], "glucose_pp": [238, "high"], "hba1c": [8.2, "high"]},
+    "llm_values": [{"name": "Fasting glucose", "value": "146 mg/dL"}, {"name": "PPBS", "value": "238"}, {"name": "HbA1c", "value": "8.2%"}],
+    "hallucinated": [],
+    "critical": false
+  },
+  {
+    "id": "lipid",
+    "text": "LIPID PROFILE\nTotal Cholesterol      242 mg/dL   < 200\nTriglycerides          198 mg/dL   < 150\nHDL Cholesterol        36 mg/dL    > 40\nLDL Cholesterol        166 mg/dL   < 100\nVLDL                   40 mg/dL",
+    "expected": {"cholesterol_total": [242, "high"], "triglycerides": [198, "high"], "hdl": [36, "low"], "ldl": [166, "high"]},
+    "llm_values": [{"name": "Total Cholesterol", "value": "242"}, {"name": "LDL", "value": "166"}, {"name": "HDL", "value": "36"}, {"name": "Triglycerides", "value": "189"}],
+    "hallucinated": ["Triglycerides"],
+    "critical": false
+  },
+  {
+    "id": "kft-critical-k",
+    "text": "KIDNEY FUNCTION TEST\nBlood Urea          68 mg/dL     15 - 45\nSerum Creatinine    2.4 mg/dL    0.6 - 1.3\nSerum Uric Acid     8.1 mg/dL    3.5 - 7.2\nSodium (Na+)        131 mEq/L    135 - 145\nPotassium (K+)      6.8 mEq/L    3.5 - 5.1\nCalcium             9.2 mg/dL    8.5 - 10.5",
+    "expected": {"urea": [68, "high"], "creatinine": [2.4, "high"], "uric_acid": [8.1, "high"], "sodium": [131, "low"], "potassium": [6.8, "critical_high"], "calcium": [9.2, "normal"]},
+    "llm_values": [{"name": "Urea", "value": "68"}, {"name": "Creatinine", "value": "2.4"}, {"name": "Potassium", "value": "6.8"}, {"name": "eGFR", "value": "28"}],
+    "hallucinated": ["eGFR"],
+    "critical": true
+  },
+  {
+    "id": "thyroid-vit",
+    "text": "THYROID PROFILE & VITAMINS\nTotal T3            1.1 ng/mL\nTotal T4            7.9 ug/dL     5.0 - 12.0\nTSH (Ultrasensitive)  9.8 uIU/mL  0.4 - 4.5\nVitamin D3, 25-OH   14.6 ng/mL    30 - 100\nVitamin B12         168 pg/mL     200 - 900",
+    "expected": {"t3": [110, "normal"], "t4": [7.9, "normal"], "tsh": [9.8, "high"], "vitamin_d": [14.6, "low"], "vitamin_b12": [168, "low"]},
+    "llm_values": [{"name": "TSH", "value": "9.8"}, {"name": "T4", "value": "7.9"}, {"name": "Vitamin D", "value": "14.6"}, {"name": "Vitamin B12", "value": "168"}],
+    "hallucinated": [],
+    "critical": false
+  },
+  {
+    "id": "lft",
+    "text": "LIVER FUNCTION TEST\nTotal Bilirubin      2.6 mg/dL   0.2 - 1.2\nSGOT (AST)           88 U/L      8 - 48\nSGPT (ALT)           112 U/L     7 - 56\nAlkaline Phosphatase 140 U/L     44 - 147",
+    "expected": {"bilirubin_total": [2.6, "high"], "sgot": [88, "high"], "sgpt": [112, "high"]},
+    "llm_values": [{"name": "Bilirubin", "value": "2.6"}, {"name": "SGOT", "value": "88"}, {"name": "SGPT", "value": "121"}],
+    "hallucinated": ["SGPT"],
+    "critical": false
+  },
+  {
+    "id": "critical-hypo",
+    "text": "Random Blood Sugar : 41 mg/dL (70-140)\nHaemoglobin : 13.4 g/dL (12-16)\nCRP : 3.2 mg/L (<6)",
+    "expected": {"glucose_random": [41, "critical_low"], "hemoglobin": [13.4, "normal"], "crp": [3.2, "normal"]},
+    "llm_values": [{"name": "Random sugar", "value": "41"}, {"name": "Hb", "value": "13.4"}, {"name": "CRP", "value": "3.2"}],
+    "hallucinated": [],
+    "critical": true
+  },
+  {
+    "id": "indian-format-cbc",
+    "text": "Hemoglobin 14.2 g/dl 13-17\nWBC Count 12,400 /cumm 4,000-11,000\nPlatelet Count 85,000 /cumm 1,50,000-4,10,000\nESR 12 mm/1st hr",
+    "expected": {"hemoglobin": [14.2, "normal"], "wbc": [12400, "high"], "platelets": [85000, "low"], "esr": [12, "normal"]},
+    "llm_values": [{"name": "Hemoglobin", "value": "14.2"}, {"name": "WBC", "value": "12,400"}, {"name": "Platelets", "value": "85,000"}],
+    "hallucinated": [],
+    "critical": false
+  }
+]

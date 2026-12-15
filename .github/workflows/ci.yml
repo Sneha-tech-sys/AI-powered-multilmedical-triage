@@ -63,6 +63,19 @@ jobs:
           LLM_API_KEY: test-dummy-key
         run: pytest tests -v
 
+      - name: Run AI eval suite (offline)
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/medicare_test
+          LLM_API_KEY: ""
+        run: python -m evals.run_evals --quiet && cat evals/reports/eval_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload eval report
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: backend/evals/reports/
+
   frontend-test:
     runs-on: ubuntu-latest
     steps:

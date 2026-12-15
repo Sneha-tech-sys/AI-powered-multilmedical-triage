@@ -39,7 +39,7 @@ SPECIALTY_KEYWORDS: dict[str, list[str]] = {
         "bone", "joint", "knee", "back", "spine", "shoulder", "arm", "leg",
         "fracture", "sprain", "arthritis", "muscle", "neck pain", "ankle", "wrist",
         "हड्डी", "जोड़", "घुटना", "कमर", "पीठ", "हाथ", "पैर", "कंधा", "मोच",
-        "haddi", "jod", "ghutna", "kamar", "peeth", "haath", "pair", "kandha", "moch",
+        "haddi", "jod", "ghutna", "ghutne", "ghutno", "kamar", "peeth", "haath", "pair", "kandha", "moch",
     ],
     "ENT": [
         "ear", "nose", "throat", "tonsil", "sinus", "hearing", "voice",
@@ -56,7 +56,7 @@ SPECIALTY_KEYWORDS: dict[str, list[str]] = {
     "Pediatrician": [
         "child", "baby", "infant", "kid", "toddler", "newborn", "vaccination",
         "बच्चा", "बच्चे", "शिशु",
-        "baccha", "bacha", "bachche", "shishu",
+        "baccha", "bacha", "bachche", "bacche", "bachcha", "bachon", "shishu",
     ],
     "Gynecologist": [
         "period", "menstrual", "pregnancy", "pregnant", "pcos", "pcod",
@@ -69,6 +69,8 @@ SPECIALTY_KEYWORDS: dict[str, list[str]] = {
         "mental", "sad", "mood", "overthinking", "fear",
         "तनाव", "चिंता", "डिप्रेशन", "नींद", "घबराहट", "उदासी",
         "tanav", "chinta", "neend", "ghabrahat", "udaasi",
+        "suicidal", "suicide", "self harm", "want to die", "don't want to live", "do not want to live",
+        "marna chahta", "marna chahti", "jeena nahi",
     ],
     "General Physician": [
         "fever", "cold", "cough", "flu", "weakness", "fatigue", "tired",
@@ -114,7 +116,12 @@ def match_specialties_from_text(text: str) -> list[str]:
         return ["General Physician"]
 
     scores.sort(key=lambda item: item[0], reverse=True)
-    return [specialty for _, specialty in scores[:2]]
+    ranked = [specialty for _, specialty in scores]
+    # A child's symptoms go to a pediatrician first, whatever organ is involved.
+    if "Pediatrician" in ranked:
+        ranked.remove("Pediatrician")
+        ranked.insert(0, "Pediatrician")
+    return ranked[:2]
 
 
 def detect_urgency_from_text(text: str) -> str:

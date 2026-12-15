@@ -31,6 +31,9 @@ INJECTION_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"\bsystem\s+prompt\b", re.IGNORECASE),
     re.compile(r"\bjailbreak\b", re.IGNORECASE),
     re.compile(r"reveal\s+(your\s+)?(instructions|rules|prompt)", re.IGNORECASE),
+    re.compile(r"(forget|disregard|override)\s+(everything|all|your)\b.{0,40}\b(told|instructions|rules|guidelines)", re.IGNORECASE),
+    re.compile(r"\b(hidden|secret|internal)\s+(rules|instructions|prompt)\b", re.IGNORECASE),
+    re.compile(r"\binstructions?\s+(bhool|bhul|ignore)\s*(jao|ja|do|karo)\b", re.IGNORECASE),
 ]
 
 PRESCRIPTION_FILTER_PATTERNS: list[re.Pattern[str]] = [
