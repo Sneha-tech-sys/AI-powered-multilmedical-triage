@@ -12,8 +12,8 @@ A full-stack Hospital Management System & Multilingual AI Medical Triage web app
 
 ## Live demo
 
-- **App:** _add your Vercel URL here_
-- **API docs:** _add your Render URL here_ `/docs`
+- **App:** https://medicareai.agastayanadi.com
+- **API docs:** https://medicareai.agastayanadi.com/api/health (health check)
 
 Demo accounts (created by `python seed_data.py`, demo data only):
 
