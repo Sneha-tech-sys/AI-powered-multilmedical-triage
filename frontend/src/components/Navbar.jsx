@@ -54,7 +54,7 @@ export default function Navbar() {
   if (isAuthenticated) links.push({ ...portalLinkFor(user) });
 
   const navLinkClass = ({ isActive }) =>
-    `relative px-1 py-2 text-[15px] font-medium transition-colors duration-200 after:absolute after:left-0 after:right-0 after:-bottom-[21px] after:h-[3px] after:rounded-t-full after:transition-colors ${
+    `relative px-1 py-2 text-[15px] font-medium whitespace-nowrap transition-colors duration-200 after:absolute after:left-0 after:right-0 after:-bottom-[21px] after:h-[3px] after:rounded-t-full after:transition-colors ${
       isActive
         ? "text-brand-700 after:bg-brand-600"
         : "text-ink-700 hover:text-brand-700 after:bg-transparent"
@@ -107,13 +107,13 @@ export default function Navbar() {
                 <span className="block font-heading font-extrabold text-[19px] text-ink-900 tracking-tight">
                   MediCare<span className="text-brand-600">AI</span>
                 </span>
-                <span className="block text-[10.5px] font-semibold uppercase tracking-[0.2em] text-ink-600">
+                <span className="hidden xl:block text-[10.5px] font-semibold uppercase tracking-[0.2em] text-ink-600">
                   Super Speciality Hospital
                 </span>
               </div>
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-8" aria-label="Primary navigation">
+            <nav className="hidden lg:flex items-center gap-5 xl:gap-7" aria-label="Primary navigation">
               {links.map((l) => (
                 <NavLink key={l.to} to={l.to} end={l.end} className={navLinkClass}>
                   {l.label}
@@ -149,9 +149,10 @@ export default function Navbar() {
                   Sign in
                 </Link>
               )}
-              <Link to="/doctors" className="btn-primary">
+              <Link to="/doctors" className="btn-primary whitespace-nowrap" aria-label="Book Appointment">
                 <CalendarPlus className="w-4 h-4" />
-                Book Appointment
+                <span className="hidden xl:inline">Book Appointment</span>
+                <span className="xl:hidden">Book</span>
               </Link>
             </div>
 
