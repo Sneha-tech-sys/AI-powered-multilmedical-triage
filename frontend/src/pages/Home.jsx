@@ -25,12 +25,29 @@ import {
   Sparkles,
   Stethoscope,
   UserRoundCheck,
+  Video,
+  CreditCard,
+  LayoutDashboard,
+  PersonStanding,
 } from "lucide-react";
 import api from "../services/api";
 import AiGirlAvatar from "../components/AiGirlAvatar";
 import BodyMap from "../components/BodyMap";
 import DoctorCard from "../components/DoctorCard";
 import SkeletonCard from "../components/SkeletonCard";
+
+// Every feature of the app, shown on the landing page with a link to try it
+const FEATURES = [
+  { to: "/chat", icon: MessageSquareHeart, title: "AI symptom check", text: "Chat about how you feel. The AI asks follow-up questions and tells you which specialist to see." },
+  { to: "/nearby", icon: MapPin, title: "Doctors near me", text: "Verified MediCare doctors plus real clinics and hospitals around you, with distance, call and directions." },
+  { to: "/doctors", icon: CreditCard, title: "Book & pay online", text: "Pick a time slot and pay securely with UPI / QR, cards, netbanking or wallets via Razorpay." },
+  { to: "/reports", icon: FileText, title: "Lab report explained", text: "Upload a PDF or photo. Every value is explained, with high/low flags, critical alerts and trends." },
+  { to: "/chat", icon: Languages, title: "English, हिंदी & Hinglish", text: "Type or speak in your language. Voice input and spoken replies are built in." },
+  { href: "#body-map", icon: PersonStanding, title: "Interactive body map", text: "Tap where it hurts and the AI assistant starts from there." },
+  { to: "/doctors", icon: Video, title: "Video consultation", text: "Every confirmed appointment gets a private video call link." },
+  { to: "/chat", icon: Siren, title: "Emergency detection", text: "Danger signs like chest pain trigger an instant 108 / 112 alert." },
+  { to: "/dashboard", icon: LayoutDashboard, title: "Your health dashboard", text: "Appointments, payments, reports and past AI chats, all in one place." },
+];
 
 const QUICK_ACTIONS = [
   {
@@ -50,6 +67,12 @@ const QUICK_ACTIONS = [
     icon: MapPin,
     title: "Doctors Near Me",
     text: "Clinics and hospitals around you, with directions.",
+  },
+  {
+    to: "/reports",
+    icon: FileText,
+    title: "Explain My Report",
+    text: "Upload a lab report and get every value explained.",
   },
   {
     href: "tel:108",
@@ -222,7 +245,7 @@ export default function Home() {
       {/* ───────────── Quick actions (overlap hero) ───────────── */}
       <section className="relative z-10 -mt-16 lg:-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 glass bg-white/85 rounded-3xl overflow-hidden">
+          <div className="grid grid-cols-2 lg:grid-cols-5 glass bg-white/85 rounded-3xl overflow-hidden">
             {QUICK_ACTIONS.map((a, i) => {
               const Icon = a.icon;
               const body = (
@@ -245,9 +268,10 @@ export default function Home() {
                   </span>
                 </>
               );
-              const cls = `group flex flex-col sm:flex-row items-start gap-4 p-5 sm:p-6 hover:bg-ink-50/60 transition-colors ${
-                i % 2 === 1 ? "border-l border-slate-200" : ""
-              } ${i >= 2 ? "border-t lg:border-t-0 border-slate-200" : ""} ${i === 2 ? "lg:border-l" : ""}`;
+              const last = i === QUICK_ACTIONS.length - 1 && QUICK_ACTIONS.length % 2 === 1;
+              const cls = `group flex flex-col sm:flex-row lg:flex-col items-start gap-4 p-5 sm:p-6 hover:bg-ink-50/60 transition-colors border-slate-200 ${
+                i % 2 === 1 ? "border-l" : ""
+              } ${i >= 2 ? "border-t lg:border-t-0" : ""} ${i > 0 ? "lg:border-l" : ""} ${last ? "col-span-2 lg:col-span-1" : ""}`;
               return a.href ? (
                 <a key={a.title} href={a.href} className={cls}>
                   {body}
@@ -262,8 +286,41 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ───────────── All features ───────────── */}
+      <section className="py-20 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto">
+            <span className="eyebrow">Features</span>
+            <h2 className="section-title mt-3">Everything you can do with MediCare AI</h2>
+            <p className="mt-3 text-ink-600 text-lg">From your first symptom to a booked, paid appointment and an explained lab report.</p>
+          </div>
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {FEATURES.map((f) => {
+              const Icon = f.icon;
+              const inner = (
+                <>
+                  <span className="w-12 h-12 rounded-2xl grid place-items-center bg-gradient-to-br from-brand-50 to-mint-100 text-brand-600 group-hover:from-brand-600 group-hover:to-brand-500 group-hover:text-white group-hover:shadow-glow transition-all">
+                    <Icon className="w-6 h-6" />
+                  </span>
+                  <h3 className="mt-4 font-heading font-bold text-lg text-ink-900 flex items-center gap-1.5">
+                    {f.title}
+                    <ArrowRight className="w-4 h-4 text-brand-600 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                  </h3>
+                  <p className="mt-2 text-sm text-ink-600 leading-relaxed">{f.text}</p>
+                </>
+              );
+              return f.href ? (
+                <a key={f.title} href={f.href} className="group card p-6 block">{inner}</a>
+              ) : (
+                <Link key={f.title} to={f.to} className="group card p-6 block">{inner}</Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* ───────────── Body map ───────────── */}
-      <section className="py-20 lg:py-24 bg-gradient-to-b from-white to-brand-50/60">
+      <section id="body-map" className="py-20 lg:py-24 bg-gradient-to-b from-white to-brand-50/60 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="section-title">Where does it hurt? Tap the body map</h2>
           <p className="mt-3 text-ink-600">Choose the area that is bothering you and the AI assistant will take it from there.</p>

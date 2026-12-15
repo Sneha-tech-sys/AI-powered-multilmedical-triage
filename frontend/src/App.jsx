@@ -24,6 +24,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Admin = lazy(() => import("./pages/Admin"));
 const DoctorDashboard = lazy(() => import("./pages/DoctorDashboard"));
 const Nearby = lazy(() => import("./pages/Nearby"));
+const Reports = lazy(() => import("./pages/Reports"));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -87,6 +88,14 @@ export default function App() {
                     }
                   />
                   <Route path="/nearby" element={<Nearby />} />
+                  <Route
+                    path="/reports"
+                    element={
+                      <ProtectedRoute>
+                        <Reports />
+                      </ProtectedRoute>
+                    }
+                  />
                   <Route
                     path="/admin"
                     element={

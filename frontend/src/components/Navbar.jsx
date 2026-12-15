@@ -48,6 +48,7 @@ export default function Navbar() {
     { to: "/doctors", label: "Find a Doctor" },
     { to: "/chat", label: "AI Symptom Check" },
     { to: "/nearby", label: "Near Me" },
+    { to: "/reports", label: "Reports" },
   ];
 
   if (isAuthenticated) links.push({ ...portalLinkFor(user) });
