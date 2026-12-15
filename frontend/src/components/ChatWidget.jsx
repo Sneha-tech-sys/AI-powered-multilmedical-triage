@@ -61,7 +61,7 @@ export default function ChatWidget() {
   };
 
   return (
-    <div className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-40">
+    <div className="hidden lg:block fixed bottom-5 right-5 z-40">
       {!widgetOpen ? (
         <div className="flex items-end gap-2.5">
           {/* Speech Bubble on Desktop only; mobile/tablet shows only the AI chat button */}

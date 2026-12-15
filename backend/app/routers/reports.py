@@ -2,7 +2,7 @@
 from pathlib import Path
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
@@ -14,6 +14,7 @@ from app.schemas.report import RecordOut
 from app.services.lab_report_service import analyze_lab_report, build_trends
 from app.services.metrics_service import record_lab_analysis
 from app.services.report_ai_service import explain_record, pdf_text
+from app.services.report_explainer import explain_offline, lang_of, looks_medical
 from app.utils.dependencies import get_current_user
 
 router = APIRouter(prefix="/api/reports", tags=["Medical Reports"])
@@ -28,6 +29,29 @@ def _own(db: Session, record_id: int, user: User) -> HealthRecord:
     if not record:
         raise HTTPException(status_code=404, detail="Not found.")
     return record
+
+
+def _analyse(data: bytes, mime: str, language: str) -> tuple[str, dict]:
+    """LLM explanation when available, otherwise a rule-based one; always in the chosen language."""
+    lang = lang_of(language)
+    source_text = pdf_text(data) if mime == "application/pdf" else ""
+    if source_text and not looks_medical(source_text):
+        # Not a health document (e.g. a CV): don't spend LLM tokens or pretend to explain it.
+        return explain_offline(None, lang, source_text, False), {"document_type": "not_medical", "language": lang}
+
+    summary, ai_data = explain_record(data, mime, lang)
+    ai_data = dict(ai_data or {})
+    # Deterministic layer: parse values from the PDF text layer, classify against reference ranges,
+    # and check every number the LLM reported against the source so invented values are flagged.
+    lab = analyze_lab_report(source_text, ai_data.get("key_values") or [])
+    if lab.values or lab.unverified:
+        ai_data["lab_analysis"] = lab.to_dict()
+        record_lab_analysis(len(lab.values), len(lab.unverified), bool(lab.critical))
+    if not ai_data.get("summary"):
+        summary = explain_offline(ai_data.get("lab_analysis"), lang, source_text, mime.startswith("image/"))
+        ai_data["explained_by"] = "rules"
+    ai_data["language"] = lang
+    return summary, ai_data
 
 
 @router.get("", response_model=list[RecordOut])
@@ -58,15 +82,7 @@ async def upload_report(
     dest = UPLOAD_DIR / f"{user.id}_{uuid.uuid4().hex}{EXTENSIONS[mime]}"
     dest.write_bytes(data)
 
-    summary, ai_data = explain_record(data, mime, language)
-    ai_data = dict(ai_data or {})
-    # Deterministic layer: parse values from the PDF text layer, classify against reference ranges,
-    # and check every number the LLM reported against the source so invented values are flagged.
-    source_text = pdf_text(data) if mime == "application/pdf" else ""
-    lab = analyze_lab_report(source_text, ai_data.get("key_values") or [])
-    if lab.values or lab.unverified:
-        ai_data["lab_analysis"] = lab.to_dict()
-        record_lab_analysis(len(lab.values), len(lab.unverified), bool(lab.critical))
+    summary, ai_data = _analyse(data, mime, language)
 
     record = HealthRecord(
         user_id=user.id,
@@ -103,6 +119,26 @@ def download_report(record_id: int, user: User = Depends(get_current_user), db: 
     if not path.is_file():
         raise HTTPException(status_code=404, detail="File missing on server.")
     return FileResponse(path, media_type=record.mime_type, filename=f"{record.title}{path.suffix}")
+
+
+@router.post("/{record_id}/explain", response_model=RecordOut)
+def re_explain_report(
+    record_id: int,
+    language: str = Body(..., embed=True, max_length=20),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Explain an already uploaded report again, e.g. in Hindi or Hinglish."""
+    record = _own(db, record_id, user)
+    path = Path(record.file_path)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="File missing on server.")
+    summary, ai_data = _analyse(path.read_bytes(), record.mime_type, language)
+    record.ai_summary = summary
+    record.ai_data = ai_data or None
+    db.commit()
+    db.refresh(record)
+    return record
 
 
 @router.delete("/{record_id}", status_code=204)

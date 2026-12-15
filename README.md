@@ -23,7 +23,11 @@ Demo accounts (created by `python seed_data.py`, demo data only):
 | Doctor | doctor1@medicare.local | Doctor@123 |
 | Admin | admin@medicare.local | Admin@123 |
 
-Payments run in sandbox mode, so no real money moves.
+Payments use Razorpay **test mode**, so no real money moves.
+
+Lab reports can be explained in **English, हिंदी or Hinglish**. With an LLM key the AI writes the explanation; without one,
+a rule-based explainer still explains every recognised lab value (what it measures, high/low, critical alerts and
+the suggested specialist) and tells the user when an upload is not a medical document.
 
 ## Features
 
@@ -197,3 +201,9 @@ make load-test  # Runs 500-user Locust race test (results saved in locust_test_r
 ### Seeded RBAC Demo Accounts (`python seed_data.py`)
 - **Admin:** `admin@medicare.local` / `Admin@123`
 - **Doctors:** `doctor1@medicare.local`, `doctor2@medicare.local`, `doctor3@medicare.local` / `Doctor@123`
+
+## Image credits
+
+- Photos: [Pexels](https://www.pexels.com/) (Pexels License, free for commercial use, no attribution required).
+- AI assistant animation: "Wave Waving Hello Lady" by videoplasty on [Pixabay](https://pixabay.com/gifs/wave-waving-hello-lady-92/)
+  (Pixabay Content License).

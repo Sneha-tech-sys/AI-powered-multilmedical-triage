@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, ClipboardPaste, ExternalLink, FileText, HelpCircle, Trash2, Upload, Volume2, X } from "lucide-react";
+import { Activity, ClipboardPaste, ExternalLink, FileText, HelpCircle, Languages, Trash2, Upload, Volume2, X } from "lucide-react";
 import api, { extractErrorMessage } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
 import { speakText } from "../../hooks/useSpeech";
@@ -15,8 +15,53 @@ const TYPES = [
   { key: "other", label: "Other" },
 ];
 
-export default function RecordsPanel({ language }) {
+const LANGUAGES = [
+  { key: "English", label: "English", speech: "en-IN" },
+  { key: "Hindi", label: "हिंदी", speech: "hi-IN" },
+  { key: "Hinglish", label: "Hinglish", speech: "hi-IN" },
+];
+const LANG_KEY = "medicare_report_language";
+
+function LanguagePicker({ value, onChange, disabled }) {
+  return (
+    <div role="radiogroup" aria-label="Explanation language" className="inline-flex rounded-full bg-brand-50 p-1 border border-brand-100">
+      {LANGUAGES.map((l) => (
+        <button
+          key={l.key}
+          type="button"
+          role="radio"
+          aria-checked={value === l.key}
+          disabled={disabled}
+          onClick={() => onChange(l.key)}
+          className={`px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all disabled:opacity-60 ${
+            value === l.key ? "bg-brand-600 text-white shadow-glow" : "text-brand-700 hover:bg-white"
+          }`}
+        >
+          {l.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function RecordsPanel({ language: initialLanguage = "English" }) {
   const { showToast } = useToast();
+  const [language, setLanguageState] = useState(() => {
+    try {
+      return localStorage.getItem(LANG_KEY) || initialLanguage;
+    } catch {
+      return initialLanguage;
+    }
+  });
+  const setLanguage = (l) => {
+    setLanguageState(l);
+    try {
+      localStorage.setItem(LANG_KEY, l);
+    } catch {
+      /* storage unavailable */
+    }
+  };
+  const [explainingId, setExplainingId] = useState(null);
   const [records, setRecords] = useState([]);
   const [file, setFile] = useState(null);
   const [title, setTitle] = useState("");
@@ -70,7 +115,7 @@ export default function RecordsPanel({ language }) {
         headers: { "Content-Type": "multipart/form-data" },
         timeout: 90000,
       });
-      showToast("Report saved and explained by AI.", "success");
+      showToast("Report saved and explained.", "success");
       setFile(null);
       setTitle("");
       setRecords((r) => [res.data, ...r]);
@@ -80,6 +125,19 @@ export default function RecordsPanel({ language }) {
       showToast(extractErrorMessage(err), "error");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const reExplain = async (rec, lang) => {
+    setLanguage(lang);
+    setExplainingId(rec.id);
+    try {
+      const res = await api.post(`/api/reports/${rec.id}/explain`, { language: lang }, { timeout: 90000 });
+      setRecords((r) => r.map((x) => (x.id === rec.id ? res.data : x)));
+    } catch (err) {
+      showToast(extractErrorMessage(err), "error");
+    } finally {
+      setExplainingId(null);
     }
   };
 
@@ -148,6 +206,9 @@ export default function RecordsPanel({ language }) {
           <Field label="Title">
             <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Blood test – Dec 2026" />
           </Field>
+          <Field label="Explain in">
+            <LanguagePicker value={language} onChange={setLanguage} disabled={uploading} />
+          </Field>
           <Field label="Type">
             <select className={inputClass} value={type} onChange={(e) => setType(e.target.value)}>
               {TYPES.map((t) => (
@@ -189,7 +250,22 @@ export default function RecordsPanel({ language }) {
                   </button>
                   {open && (
                     <div className="px-4 pb-4 space-y-4 border-t border-slate-100 pt-4">
-                      <p className="text-base leading-relaxed text-ink-800 whitespace-pre-line">{rec.ai_summary}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-slate-600 flex items-center gap-1.5">
+                          <Languages className="w-4 h-4" /> Explain in:
+                        </span>
+                        <LanguagePicker
+                          value={data.language || "English"}
+                          disabled={explainingId === rec.id}
+                          onChange={(l) => l !== (data.language || "English") && reExplain(rec, l)}
+                        />
+                        {explainingId === rec.id && <span className="text-sm text-slate-500">Explaining…</span>}
+                      </div>
+                      <p className={`text-base leading-relaxed text-ink-800 whitespace-pre-line rounded-2xl p-4 ${
+                        data.document_type === "not_medical" ? "bg-amber-50 border border-amber-200" : "bg-brand-50/60"
+                      }`}>
+                        {rec.ai_summary}
+                      </p>
 
                       {data.lab_analysis && <LabAnalysisView lab={data.lab_analysis} />}
 
@@ -223,7 +299,12 @@ export default function RecordsPanel({ language }) {
                       )}
 
                       <div className="flex flex-wrap gap-2">
-                        <BigButton variant="outline" onClick={() => speakText(rec.ai_summary)}>
+                        <BigButton
+                          variant="outline"
+                          onClick={() =>
+                            speakText(rec.ai_summary, { lang: LANGUAGES.find((l) => l.key === (data.language || "English"))?.speech })
+                          }
+                        >
                           <Volume2 className="w-5 h-5" /> Listen
                         </BigButton>
                         <BigButton variant="outline" onClick={() => openFile(rec)}>

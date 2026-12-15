@@ -37,7 +37,7 @@ export default function Reports() {
         </div>
 
         <div className="mt-8">
-          <RecordsPanel language="English" />
+          <RecordsPanel />
         </div>
 
         <p className="mt-6 text-xs text-ink-600 flex items-center gap-1.5">

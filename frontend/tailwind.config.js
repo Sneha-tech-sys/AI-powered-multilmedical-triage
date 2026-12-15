@@ -53,6 +53,8 @@ export default {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
         heading: ['"Plus Jakarta Sans"', "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        // Elegant serif for big display headlines (Pinterest-style editorial look)
+        display: ["Fraunces", "Georgia", "serif"],
       },
       boxShadow: {
         soft: "0 1px 2px rgba(11,31,51,0.04), 0 4px 16px rgba(11,31,51,0.06)",

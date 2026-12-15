@@ -1,0 +1,16 @@
+{
+  "name": "MediCare AI",
+  "short_name": "MediCare AI",
+  "description": "AI symptom check, doctors near you, online booking and lab report explanations.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7FBFC",
+  "theme_color": "#0D3B44",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -51,7 +51,7 @@ export default function App() {
         <VoiceProvider>
         <AuthProvider>
           <ChatProvider>
-            <div className="min-h-screen flex flex-col bg-white text-ink-700 pb-16 lg:pb-0">
+            <div className="min-h-screen flex flex-col bg-white text-ink-700 pb-24 lg:pb-0">
               <Navbar />
               <ToastContainer />
               <main className="flex-1">
