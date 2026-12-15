@@ -27,15 +27,14 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""
 
-    # Elder-care features
-    LLM_VISION_MODEL: str = ""  # optional; defaults to LLM_MODEL (must accept image input)
-    CARE_TIMEZONE: str = "Asia/Kolkata"
-    CRON_SECRET: str = ""  # shared secret for POST /api/care/reminders/run from a scheduler
+    # Medical report reading (optional vision-capable model; defaults to LLM_MODEL)
+    LLM_VISION_MODEL: str = ""
+    # Video consultation rooms for booked appointments
     VIDEO_CALL_BASE_URL: str = "https://meet.jit.si"
-    # Optional Twilio for SMS / WhatsApp caregiver alerts (in-app only when unset)
-    TWILIO_ACCOUNT_SID: str = ""
-    TWILIO_AUTH_TOKEN: str = ""
-    TWILIO_FROM_NUMBER: str = ""  # e.g. +1415... or whatsapp:+1415...
+    # OpenStreetMap Overpass endpoint for nearby clinics (public instance; self-host for heavy traffic)
+    OVERPASS_URL: str = "https://overpass-api.de/api/interpreter"
+    # Optional: Geoapify Places (OSM-based, free tier) for reliable nearby clinics; used before Overpass when set
+    GEOAPIFY_API_KEY: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

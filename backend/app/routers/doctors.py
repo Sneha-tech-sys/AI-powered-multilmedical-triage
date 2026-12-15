@@ -16,6 +16,7 @@ from app.schemas.doctor import (
 )
 from app.services.doctor_match_service import CANONICAL_SPECIALTIES
 from app.services.doctor_search_service import semantic_doctor_search
+from app.services.nearby_service import fetch_osm_places, haversine_km, rank_places_for_specialty
 
 router = APIRouter(prefix="/api/doctors", tags=["Doctors"])
 
@@ -24,6 +25,44 @@ router = APIRouter(prefix="/api/doctors", tags=["Doctors"])
 def list_specialties():
     """Return all supported medical specialties."""
     return CANONICAL_SPECIALTIES
+
+
+@router.get("/nearby")
+def nearby_care(
+    lat: float = Query(..., ge=-90, le=90),
+    lng: float = Query(..., ge=-180, le=180),
+    specialty: str | None = Query(default=None),
+    radius_km: float = Query(default=5, ge=1, le=25),
+    db: Session = Depends(get_db),
+):
+    """Verified platform doctors (bookable, nearest first) plus real nearby clinics from OpenStreetMap."""
+    if specialty and specialty not in CANONICAL_SPECIALTIES:
+        raise HTTPException(status_code=422, detail="Unknown specialty.")
+
+    query = db.query(Doctor)
+    if specialty:
+        query = query.filter(Doctor.specialty == specialty)
+    verified = []
+    for doc in query.all():
+        distance = (
+            haversine_km(lat, lng, doc.latitude, doc.longitude)
+            if doc.latitude is not None and doc.longitude is not None
+            else None
+        )
+        verified.append({**DoctorResponse.model_validate(doc).model_dump(exclude={"reviews"}), "distance_km": distance})
+    verified.sort(key=lambda d: (d["distance_km"] is None, d["distance_km"] or 0, -d["rating"]))
+
+    # Only a ~100 m-rounded position leaves our server; distances use the exact one.
+    places = fetch_osm_places(round(lat, 3), round(lng, 3), radius_km)
+    for place in places:
+        place["distance_km"] = haversine_km(lat, lng, place["latitude"], place["longitude"])
+    places = rank_places_for_specialty(places, specialty)
+    return {
+        "verified_doctors": verified[:6],
+        "nearby_places": places[:20],
+        "radius_km": radius_km,
+        "attribution": "Clinic data © OpenStreetMap contributors (ODbL)",
+    }
 
 
 @router.post("/search", response_model=DoctorSearchResponse)

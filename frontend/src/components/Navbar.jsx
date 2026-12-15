@@ -12,7 +12,6 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { useSeniorMode } from "../context/SeniorModeContext";
 import BrandMark from "./BrandMark";
 
 function portalLinkFor(user) {
@@ -23,7 +22,6 @@ function portalLinkFor(user) {
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
-  const { seniorMode, toggleSeniorMode } = useSeniorMode();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
@@ -49,8 +47,9 @@ export default function Navbar() {
     { to: "/", label: "Home", end: true },
     { to: "/doctors", label: "Find a Doctor" },
     { to: "/chat", label: "AI Symptom Check" },
+    { to: "/nearby", label: "Near Me" },
   ];
-  if (isAuthenticated && user?.role === "patient") links.push({ to: "/care", label: "My Care" });
+
   if (isAuthenticated) links.push({ ...portalLinkFor(user) });
 
   const navLinkClass = ({ isActive }) =>
@@ -82,14 +81,6 @@ export default function Navbar() {
             </span>
           </div>
           <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={toggleSeniorMode}
-            aria-pressed={seniorMode}
-            className="inline-flex items-center gap-1 px-2.5 h-6 rounded-full border border-ink-600 hover:border-white text-white font-semibold"
-          >
-            Aa+ {seniorMode ? "Normal text" : "Bada text"}
-          </button>
           <a
             href="tel:108"
             className="inline-flex items-center gap-1.5 font-semibold text-white bg-red-600 hover:bg-red-700 px-3 h-6 rounded-full transition-colors"
@@ -192,14 +183,6 @@ export default function Navbar() {
                   {l.label}
                 </NavLink>
               ))}
-              <button
-                type="button"
-                onClick={toggleSeniorMode}
-                aria-pressed={seniorMode}
-                className="mt-2 px-3 py-3 rounded-xl text-left text-[15px] font-semibold text-ink-800 bg-ink-50"
-              >
-                Aa+ {seniorMode ? "Normal text size" : "Bada text (Senior mode)"}
-              </button>
               <a href="tel:108" className="mt-2 px-3 py-3 rounded-xl text-[15px] font-semibold text-red-600 bg-red-50">
                 Emergency: Call 108 / 112
               </a>

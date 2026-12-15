@@ -44,7 +44,7 @@ export default function RecordsPanel({ language }) {
 
   const load = async () => {
     try {
-      const res = await api.get("/api/care/records");
+      const res = await api.get("/api/reports");
       setRecords(res.data);
     } catch (err) {
       showToast(extractErrorMessage(err), "error");
@@ -66,7 +66,7 @@ export default function RecordsPanel({ language }) {
       fd.append("title", title.trim() || file.name.replace(/\.[^.]+$/, ""));
       fd.append("record_type", type);
       fd.append("language", language);
-      const res = await api.post("/api/care/records", fd, {
+      const res = await api.post("/api/reports", fd, {
         headers: { "Content-Type": "multipart/form-data" },
         timeout: 90000,
       });
@@ -85,7 +85,7 @@ export default function RecordsPanel({ language }) {
 
   const openFile = async (rec) => {
     try {
-      const res = await api.get(`/api/care/records/${rec.id}/file`, { responseType: "blob" });
+      const res = await api.get(`/api/reports/${rec.id}/file`, { responseType: "blob" });
       const url = URL.createObjectURL(res.data);
       window.open(url, "_blank", "noopener");
       setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -97,7 +97,7 @@ export default function RecordsPanel({ language }) {
   const remove = async (rec) => {
     if (!window.confirm(`"${rec.title}" delete karein?`)) return;
     try {
-      await api.delete(`/api/care/records/${rec.id}`);
+      await api.delete(`/api/reports/${rec.id}`);
       setRecords((r) => r.filter((x) => x.id !== rec.id));
       setTrendKey((k) => k + 1);
     } catch (err) {

@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { HeartHandshake, Home, LayoutDashboard, MessageSquare, Shield, Stethoscope, User } from "lucide-react";
+import { Home, MapPin, LayoutDashboard, MessageSquare, Shield, Stethoscope, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function MobileBottomNav() {
@@ -17,9 +17,7 @@ export default function MobileBottomNav() {
     { to: "/", label: "Home", icon: Home, end: true },
     { to: "/doctors", label: "Doctors", icon: Stethoscope, end: false },
     { to: "/chat", label: "AI Chat", icon: MessageSquare, end: false },
-    ...(isAuthenticated && user?.role === "patient"
-      ? [{ to: "/care", label: "My Care", icon: HeartHandshake, end: false }]
-      : []),
+    { to: "/nearby", label: "Near me", icon: MapPin, end: false },
     { ...portalTarget, end: false },
   ];
 

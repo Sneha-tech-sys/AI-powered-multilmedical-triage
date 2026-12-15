@@ -23,6 +23,10 @@ class DoctorResponse(BaseModel):
     photo_url: str
     fee: int
     hospital: str
+    city: str | None = None
+    address: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
     languages: list[str]
     rating: float
     available_days: list[str]

@@ -5,7 +5,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 import sentry_sdk
 
 from app.config import get_settings
-from app.routers import admin, appointments, auth, care, chat, doctor_portal, doctors, payments
+from app.routers import admin, appointments, auth, chat, doctor_portal, doctors, payments, reports
 
 Path("uploads").mkdir(parents=True, exist_ok=True)
 
@@ -50,8 +50,7 @@ app.include_router(payments.router)
 app.include_router(chat.router)
 app.include_router(admin.router)
 app.include_router(doctor_portal.router)
-app.include_router(care.router)
-app.include_router(care.family_router)
+app.include_router(reports.router)
 
 Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 

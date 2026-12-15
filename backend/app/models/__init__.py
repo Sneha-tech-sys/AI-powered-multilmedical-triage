@@ -4,16 +4,7 @@ from app.models.appointment import Appointment
 from app.models.payment import Payment
 from app.models.chat import ChatSession, ChatMessage
 from app.models.knowledge import MedicalKnowledge
-from app.models.care import (
-    CareContact,
-    CareNotification,
-    CheckIn,
-    HealthRecord,
-    Medication,
-    MedicationLog,
-    SOSAlert,
-    VitalReading,
-)
+from app.models.health_record import HealthRecord
 
 __all__ = [
     "User",
@@ -24,12 +15,5 @@ __all__ = [
     "ChatSession",
     "ChatMessage",
     "MedicalKnowledge",
-    "Medication",
-    "MedicationLog",
-    "VitalReading",
     "HealthRecord",
-    "CareContact",
-    "SOSAlert",
-    "CheckIn",
-    "CareNotification",
 ]

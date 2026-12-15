@@ -104,7 +104,7 @@ export function LabTrends({ refreshKey }) {
 
   useEffect(() => {
     api
-      .get("/api/care/labs/trends")
+      .get("/api/reports/trends")
       .then((res) => {
         setTests(res.data.tests || []);
         setSelected((cur) => cur || res.data.tests?.[0]?.key || null);

@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CreditCard,
   Eye,
+  FileText,
   IndianRupee,
   MessageSquare,
   User,
@@ -15,11 +16,13 @@ import api, { extractErrorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useChat } from "../context/ChatContext";
 import { useToast } from "../context/ToastContext";
+import RecordsPanel from "../components/reports/RecordsPanel";
 
 const TABS = [
   { id: "appointments", label: "My Appointments", icon: Calendar },
   { id: "profile", label: "My Profile", icon: User },
   { id: "payments", label: "Payment History", icon: CreditCard },
+  { id: "reports", label: "My Reports", icon: FileText },
   { id: "chats", label: "Chat History", icon: MessageSquare },
 ];
 
@@ -524,6 +527,8 @@ export default function Dashboard() {
               )}
             </div>
           )}
+
+          {activeTab === "reports" && <RecordsPanel language="Hinglish" />}
 
           {/* Tab 4: Chat History */}
           {activeTab === "chats" && (

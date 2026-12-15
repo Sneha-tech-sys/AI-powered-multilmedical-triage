@@ -3,15 +3,13 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { ToastProvider } from "./context/ToastContext";
 import { AuthProvider } from "./context/AuthContext";
 import { ChatProvider } from "./context/ChatContext";
-import { SeniorModeProvider } from "./context/SeniorModeContext";
+import { VoiceProvider } from "./context/VoiceContext";
 import Navbar from "./components/Navbar";
 import MobileBottomNav from "./components/MobileBottomNav";
 import Footer from "./components/Footer";
 import ChatWidget from "./components/ChatWidget";
 import ToastContainer from "./components/ToastContainer";
 import ProtectedRoute from "./components/ProtectedRoute";
-import SOSButton from "./components/SOSButton";
-import ReminderEngine from "./components/ReminderEngine";
 import Home from "./pages/Home";
 
 // Route-level code splitting: only the landing page ships in the first bundle
@@ -25,8 +23,7 @@ const Payment = lazy(() => import("./pages/Payment"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Admin = lazy(() => import("./pages/Admin"));
 const DoctorDashboard = lazy(() => import("./pages/DoctorDashboard"));
-const Care = lazy(() => import("./pages/Care"));
-const FamilyDashboard = lazy(() => import("./pages/FamilyDashboard"));
+const Nearby = lazy(() => import("./pages/Nearby"));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -50,7 +47,7 @@ export default function App() {
     <BrowserRouter>
       <ScrollToTop />
       <ToastProvider>
-        <SeniorModeProvider>
+        <VoiceProvider>
         <AuthProvider>
           <ChatProvider>
             <div className="min-h-screen flex flex-col bg-white text-ink-700 pb-16 lg:pb-0">
@@ -89,15 +86,7 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
-                  <Route
-                    path="/care"
-                    element={
-                      <ProtectedRoute allowedRoles={["patient"]}>
-                        <Care />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route path="/family/:token" element={<FamilyDashboard />} />
+                  <Route path="/nearby" element={<Nearby />} />
                   <Route
                     path="/admin"
                     element={
@@ -120,13 +109,11 @@ export default function App() {
               </main>
               <Footer />
               <ChatWidget />
-              <SOSButton />
-              <ReminderEngine />
               <MobileBottomNav />
             </div>
           </ChatProvider>
         </AuthProvider>
-        </SeniorModeProvider>
+        </VoiceProvider>
       </ToastProvider>
     </BrowserRouter>
   );

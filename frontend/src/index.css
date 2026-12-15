@@ -150,34 +150,6 @@
   }
 }
 
-/* ---------------------------------------------------------------
-   Senior Mode — larger type, bigger targets, stronger contrast.
-   Tailwind sizes are rem-based, so scaling the root scales the UI.
----------------------------------------------------------------- */
-html.senior {
-  font-size: 118%;
-}
-
-html.senior body {
-  @apply text-ink-900;
-  line-height: 1.65;
-}
-
-html.senior .text-slate-500,
-html.senior .text-slate-400,
-html.senior .text-ink-600 {
-  @apply text-ink-700;
-}
-
-html.senior button,
-html.senior a {
-  min-height: 2.25rem;
-}
-
-html.senior :focus-visible {
-  @apply ring-4 ring-offset-2;
-}
-
 @keyframes micPulse {
   0% {
     box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45);
@@ -194,23 +166,8 @@ html.senior :focus-visible {
   animation: micPulse 1.4s ease-out infinite;
 }
 
-@keyframes sosPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 0 10px rgba(220, 38, 38, 0);
-  }
-}
-
-.sos-pulse {
-  animation: sosPulse 2s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .mic-listening,
-  .sos-pulse {
+  .mic-listening {
     animation: none;
   }
 }

@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { AlertTriangle, Headphones, RotateCcw, Send, ShieldAlert, User, Volume2, VolumeX } from "lucide-react";
 import { useChat } from "../context/ChatContext";
-import { useSeniorMode } from "../context/SeniorModeContext";
+import { useVoice } from "../context/VoiceContext";
 import { speakText, speechSupport, stopSpeaking, useSpeechRecognition } from "../hooks/useSpeech";
 import MicButton from "../components/MicButton";
 import AiGirlAvatar from "../components/AiGirlAvatar";
-import DoctorCard from "../components/DoctorCard";
+import NearbyCare from "../components/NearbyCare";
 
 const LANGUAGES = [
   { key: "Auto", label: "Auto (Any Language)" },
@@ -35,7 +35,7 @@ export default function Chat() {
   const inputRef = useRef(null);
   const bottomRef = useRef(null);
   const lastSpokenRef = useRef(null);
-  const { voiceReplies, toggleVoiceReplies, speechLang, setSpeechLang } = useSeniorMode();
+  const { voiceReplies, toggleVoiceReplies, speechLang, setSpeechLang } = useVoice();
 
   const speech = useSpeechRecognition({
     lang: speechLang,
@@ -82,6 +82,21 @@ export default function Chat() {
       speech.start();
     }
   };
+
+  // Landing page questions arrive as autoSend and go straight to the assistant (once per navigation).
+  const autoSentRef = useRef(null);
+  useEffect(() => {
+    const auto = location.state?.autoSend;
+    if (auto && autoSentRef.current !== location.key) {
+      autoSentRef.current = location.key;
+      sendMessage(auto);
+      window.history.replaceState({}, "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
+
+  // Only the latest AI suggestion gets the nearby-care panel, so the thread stays readable.
+  const nearbyForId = [...messages].reverse().find((m) => m.role === "assistant" && m.suggested_specialties?.length)?.id;
 
   useEffect(() => {
     const incoming = location.state?.prefilledPrompt || prefilledPrompt;
@@ -271,21 +286,14 @@ export default function Chat() {
                 )}
               </div>
 
-              {/* Suggested Doctors Mini Cards */}
-              {msg.role === "assistant" &&
-                msg.suggested_doctors &&
-                msg.suggested_doctors.length > 0 && (
-                  <div className="pl-11 space-y-2 max-w-3xl">
-                    <p className="text-xs font-semibold text-slate-600">
-                      Top Verified Doctors for Your Symptoms:
-                    </p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                      {msg.suggested_doctors.map((doc) => (
-                        <DoctorCard key={doc.id} doctor={doc} variant="mini" />
-                      ))}
-                    </div>
-                  </div>
-                )}
+              {msg.id === nearbyForId && (
+                <div className="pl-11 max-w-3xl">
+                  <NearbyCare
+                    specialty={msg.suggested_specialties[0]}
+                    initialDoctors={msg.suggested_doctors || []}
+                  />
+                </div>
+              )}
             </div>
           ))}
 

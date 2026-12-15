@@ -383,6 +383,33 @@ DOCTOR_PORTRAITS: list[str] = [
 ]
 
 
+# Demo hospital locations (New Delhi) so verified doctors can be sorted by distance.
+HOSPITAL_LOCATIONS: dict[str, tuple[str, str, float, float]] = {
+    "MediCare Heart & Vascular Institute": ("New Delhi", "Block B, Saket", 28.5245, 77.2066),
+    "Apollo City Medical Centre": ("New Delhi", "Sarita Vihar", 28.5402, 77.2830),
+    "MediCare Skin & Wellness Clinic": ("New Delhi", "Greater Kailash II", 28.5310, 77.2440),
+    "Metro Multispeciality Hospital": ("New Delhi", "Preet Vihar", 28.6415, 77.2950),
+    "MediCare Neurosciences Centre": ("New Delhi", "Vasant Kunj", 28.5200, 77.1580),
+    "St. Jude Clinical Hospital": ("New Delhi", "Karol Bagh", 28.6519, 77.1909),
+    "MediCare Central Hospital": ("New Delhi", "Connaught Place", 28.6315, 77.2167),
+    "City Care Polyclinic": ("New Delhi", "Lajpat Nagar", 28.5677, 77.2433),
+    "MediCare Bone & Joint Institute": ("New Delhi", "Dwarka Sector 10", 28.5810, 77.0580),
+    "Sahyadri Medical Centre": ("New Delhi", "Rajouri Garden", 28.6492, 77.1220),
+    "MediCare ENT & Head-Neck Centre": ("New Delhi", "Hauz Khas", 28.5494, 77.2001),
+    "Eastside General Hospital": ("New Delhi", "Mayur Vihar Phase 1", 28.6046, 77.2920),
+    "MediCare Digestive Health Wing": ("New Delhi", "Rohini Sector 9", 28.7160, 77.1170),
+    "MediCare Mother & Child Care": ("New Delhi", "Janakpuri", 28.6219, 77.0878),
+    "MediCare Women's Wellness Centre": ("New Delhi", "Defence Colony", 28.5733, 77.2310),
+    "MediCare Behavioral Health Centre": ("New Delhi", "Pitampura", 28.7034, 77.1320),
+}
+
+
+def _apply_location(doc: Doctor) -> None:
+    loc = HOSPITAL_LOCATIONS.get(doc.hospital)
+    if loc and doc.latitude is None:
+        doc.city, doc.address, doc.latitude, doc.longitude = loc
+
+
 def seed_database() -> None:
     """Populate 20 doctors and 14 days of appointment slots idempotently."""
     db = SessionLocal()
@@ -399,6 +426,7 @@ def seed_database() -> None:
             if item["name"] in existing_doctors:
                 existing_doc = existing_doctors[item["name"]]
                 existing_doc.photo_url = portrait_url
+                _apply_location(existing_doc)
                 doctors_to_process.append(existing_doc)
                 continue
 
@@ -416,6 +444,7 @@ def seed_database() -> None:
                 available_days=item["available_days"],
                 reviews=item["reviews"],
             )
+            _apply_location(doc)
             db.add(doc)
             db.flush()
             doctors_to_process.append(doc)
