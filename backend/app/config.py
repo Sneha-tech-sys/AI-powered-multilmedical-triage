@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     LLM_BASE_URL: str = "https://openrouter.ai/api/v1"
     LLM_MODEL: str = "google/gemini-4-argon"
     EMBEDDING_MODEL: str = "text-embedding-3-small"
+    # Token budget per reply. Reasoning models spend part of it thinking before they write, so it must be
+    # well above the visible answer length (which the prompt keeps short). It also caps the cost per call.
+    LLM_MAX_TOKENS: int = 2000
+    # Sent to OpenRouter as reasoning.effort for models that think first: low keeps replies fast and cheap.
+    LLM_REASONING_EFFORT: str = "low"
     SENTRY_DSN: str = ""
     RAZORPAY_KEY_ID: str = ""
     RAZORPAY_KEY_SECRET: str = ""

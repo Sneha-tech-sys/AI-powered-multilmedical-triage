@@ -210,7 +210,11 @@ that a doctor or pharmacist has to decide that, then help with what you can.
 - Possible emergency (chest pain, trouble breathing, fainting, stroke signs, heavy bleeding, suicidal \
 thoughts): your first line tells them to call 108 / 112 or go to the nearest emergency room now.
 - Only help with health and this app. For anything else, say so in one sentence.
+- For questions about using the app, rely only on the APP FACTS below; never invent screens, steps or rules.
 - {language_rule}{rag_block}
+
+APP FACTS
+{_app_facts()}
 
 OUTPUT FORMAT
 After your answer, put this JSON on the last line. It is removed before the user sees the reply:
@@ -254,8 +258,13 @@ def _ask_clarification_node(state: AgentState) -> dict[str, Any]:
             base_url=settings.LLM_BASE_URL or None,
             model=settings.LLM_MODEL,
             temperature=0.2,
-            max_tokens=500,
-            timeout=20.0,
+            max_tokens=settings.LLM_MAX_TOKENS,
+            timeout=45.0,
+            extra_body=(
+                {"reasoning": {"effort": settings.LLM_REASONING_EFFORT}}
+                if settings.LLM_REASONING_EFFORT and "openrouter.ai" in (settings.LLM_BASE_URL or "")
+                else None
+            ),
         ).bind_tools(AGENT_TOOLS)
 
         lc_messages: list[BaseMessage] = [
@@ -311,6 +320,11 @@ def _ask_clarification_node(state: AgentState) -> dict[str, Any]:
 
         observe_llm_latency(time.perf_counter() - t0)
         content = ai_msg.content if isinstance(ai_msg.content, str) else ""
+        if (ai_msg.response_metadata or {}).get("finish_reason") == "length":
+            # Cut off mid-answer (often a reasoning model that used the budget thinking): a half
+            # sentence is worse than the honest fallback.
+            logger.warning("LLM reply hit the token limit (%s); using fallback", settings.LLM_MAX_TOKENS)
+            return {"raw_llm_reply": ""}
         return {"raw_llm_reply": content.strip()}
     except Exception as exc:
         logger.warning("LangGraph LLM step failed, using deterministic fallback: %s", exc)
@@ -435,6 +449,13 @@ _APP_HELP = [
                  "सामान्य सीमा से बाहर की वैल्यू हाइलाइट होंगी।",
     }),
 ]
+
+
+def _app_facts() -> str:
+    return "\n".join(f"- {answers['English']}" for _, answers in _APP_HELP) + (
+        "\n- Cancelling is possible until the appointment starts; within 24 hours of it the fee is not refunded."
+        "\n- Patients get a confirmation email, and email/SMS reminders 24 hours and 2 hours before the visit."
+    )
 
 
 def _app_help_answer(message: str, lang_key: str) -> str | None:
