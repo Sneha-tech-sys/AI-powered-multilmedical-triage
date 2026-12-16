@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,6 +13,16 @@ from app.routers import admin, appointments, auth, chat, doctor_portal, doctors,
 Path("uploads").mkdir(parents=True, exist_ok=True)
 
 settings = get_settings()
+
+# Uvicorn only configures its own loggers, so the app's INFO lines (emails and SMS sent, reminders)
+# were dropped. Send them to stdout so `docker logs` shows what was delivered.
+_app_logger = logging.getLogger("app")
+if not _app_logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    _app_logger.addHandler(_handler)
+    _app_logger.setLevel(logging.INFO)
+    _app_logger.propagate = False
 
 if settings.SENTRY_DSN:
     sentry_sdk.init(
