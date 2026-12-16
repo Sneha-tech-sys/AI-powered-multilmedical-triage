@@ -16,6 +16,7 @@ from app.services.metrics_service import record_lab_analysis
 from app.services.report_ai_service import explain_record, pdf_text
 from app.services.report_explainer import explain_offline, lang_of, looks_medical
 from app.utils.dependencies import get_current_user
+from app.utils.rate_limit import check_rate_limit
 
 router = APIRouter(prefix="/api/reports", tags=["Medical Reports"])
 
@@ -69,6 +70,7 @@ async def upload_report(
     db: Session = Depends(get_db),
 ):
     """Store a report privately and attach an AI explanation plus a grounded lab analysis."""
+    check_rate_limit("report-upload", f"user:{user.id}", limit=20, window_seconds=3600)  # each one calls the LLM
     mime = (file.content_type or "").lower()
     if mime not in EXTENSIONS:
         raise HTTPException(status_code=415, detail="Please upload a JPG, PNG, WEBP image or a PDF.")

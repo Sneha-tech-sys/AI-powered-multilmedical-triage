@@ -1,7 +1,8 @@
 import hashlib
 import hmac
+import logging
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 import httpx
 from sqlalchemy import desc
 from sqlalchemy.orm import Session, joinedload
@@ -12,9 +13,12 @@ from app.models.appointment import Appointment
 from app.models.payment import Payment
 from app.models.user import User
 from app.schemas.payment import PaymentCreate, PaymentResponse, PaymentVerify
+from app.services.email_service import build_appointment_email, send_appointment_email
 from app.utils.dependencies import get_current_user
+from app.utils.errors import server_error
 
 router = APIRouter(prefix="/api/payments", tags=["Payments"])
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
@@ -76,7 +80,7 @@ def list_my_payments(
         )
         return [_serialize_payment(p) for p in payments]
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch payment history: {exc}") from exc
+        raise server_error("Failed to fetch payment history.", exc) from exc
 
 
 @router.post("/create", response_model=PaymentResponse, status_code=status.HTTP_201_CREATED)
@@ -130,9 +134,10 @@ def create_payment(
                 timeout=15.0,
             )
             if rzp_resp.status_code not in (200, 201):
+                logger.error("Razorpay order creation failed (%s): %s", rzp_resp.status_code, rzp_resp.text[:500])
                 raise HTTPException(
                     status_code=502,
-                    detail=f"Razorpay order creation failed: {rzp_resp.text}",
+                    detail="Could not start the payment. Please try again.",
                 )
             order_data = rzp_resp.json()
             razorpay_order_id = order_data["id"]
@@ -166,12 +171,13 @@ def create_payment(
         raise
     except Exception as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Payment initialization failed: {exc}") from exc
+        raise server_error("Payment initialization failed.", exc) from exc
 
 
 @router.post("/verify", response_model=PaymentResponse)
 def verify_payment(
     payload: PaymentVerify,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -207,6 +213,13 @@ def verify_payment(
         if payment.status == "success":
             return _serialize_payment(payment)
 
+        # Row lock: if the checkout callback and a retry arrive together, only one of them confirms
+        # the booking and sends the email; the other waits here and then sees status == "success".
+        db.query(Payment).filter(Payment.id == payment.id).with_for_update().populate_existing().one()
+        if payment.status == "success":
+            db.commit()
+            return _serialize_payment(payment)
+
         if razorpay_enabled():
             # Real gateway: never confirm without a valid Razorpay signature for this order.
             if not (payload.razorpay_order_id and payload.razorpay_payment_id and payload.razorpay_signature):
@@ -224,15 +237,21 @@ def verify_payment(
             payment.transaction_id = payload.razorpay_payment_id
 
         payment.status = "success"
-        if payment.appointment:
-            payment.appointment.status = "confirmed"
+        appointment = payment.appointment
+        newly_confirmed = bool(appointment and appointment.status != "confirmed")
+        if appointment:
+            appointment.status = "confirmed"
 
         db.commit()
         db.refresh(payment)
+        if newly_confirmed:
+            background_tasks.add_task(
+                send_appointment_email, build_appointment_email(db, appointment, "confirmed")
+            )
         return _serialize_payment(payment)
     except HTTPException:
         db.rollback()
         raise
     except Exception as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Payment verification failed: {exc}") from exc
+        raise server_error("Payment verification failed.", exc) from exc

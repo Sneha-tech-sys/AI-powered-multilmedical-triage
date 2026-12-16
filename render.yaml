@@ -32,6 +32,17 @@ services:
         sync: false
       - key: GEOAPIFY_API_KEY
         sync: false
+      # Render's proxy appends the real client IP to X-Forwarded-For (used for per-IP rate limits)
+      - key: PROXY_HOPS
+        value: "1"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
 
   - type: keyvalue
     name: medicare-ai-redis

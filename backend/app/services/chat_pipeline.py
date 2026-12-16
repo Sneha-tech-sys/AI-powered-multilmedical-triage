@@ -1,4 +1,5 @@
 import logging
+import threading
 from typing import Any
 from sqlalchemy.orm import Session
 
@@ -30,9 +31,27 @@ SAFETY_ANALYTICS: dict[str, int] = {
 }
 
 
+_analytics_lock = threading.Lock()
+
+
+def _bump(counter: str, amount: int = 1) -> None:
+    # `+=` on a shared dict is not atomic across the threads that serve concurrent requests.
+    with _analytics_lock:
+        SAFETY_ANALYTICS[counter] += amount
+
+
 def get_safety_analytics() -> dict[str, int]:
     """Return a snapshot of safety guardrail counters."""
-    return dict(SAFETY_ANALYTICS)
+    with _analytics_lock:
+        return dict(SAFETY_ANALYTICS)
+
+
+def _retrieval_query(message: str, history: list[dict[str, str]] | None) -> str:
+    """Short follow-ups ("3 days", "yes, after meals") only make sense with the earlier symptom text."""
+    if len(message.split()) >= 6 or not history:
+        return message
+    previous_user = [t.get("content", "") for t in history if t.get("role") == "user"][-2:]
+    return " ".join([*previous_user, message]).strip()
 
 
 def run_chat_pipeline(
@@ -48,7 +67,7 @@ def run_chat_pipeline(
     # 1. PII Redaction
     clean_text, redaction_count = pii_redact(raw_message)
     if redaction_count > 0:
-        SAFETY_ANALYTICS["pii_redactions_total"] += redaction_count
+        _bump("pii_redactions_total", redaction_count)
         record_pii_redaction(redaction_count)
         logger.info(
             "Safety metric: pii_redacted session_id=%s redaction_count=%s",
@@ -63,7 +82,7 @@ def run_chat_pipeline(
     # 2. Prompt-injection detection
     is_injection, rejection_msg = injection_check(clean_text)
     if is_injection and rejection_msg:
-        SAFETY_ANALYTICS["injection_blocks_total"] += 1
+        _bump("injection_blocks_total")
         logger.warning("Safety metric: prompt_injection_blocked session_id=%s", session_id)
         return {
             "clean_message": clean_text,
@@ -79,7 +98,7 @@ def run_chat_pipeline(
     # 3. Emergency keyword check
     is_emergency, urgency = emergency_check(clean_text)
     if is_emergency or urgency == "high":
-        SAFETY_ANALYTICS["emergency_flags_total"] += 1
+        _bump("emergency_flags_total")
         record_emergency_flag()
         logger.warning(
             "Safety metric: emergency_flag_triggered session_id=%s urgency=high",
@@ -102,9 +121,9 @@ def run_chat_pipeline(
         }
 
     # 4. Content filter (block dosage / prescription / diagnosis requests)
-    is_blocked, filter_msg = content_filter(clean_text)
+    is_blocked, filter_msg = content_filter(clean_text, effective_lang)
     if is_blocked and filter_msg:
-        SAFETY_ANALYTICS["content_filter_blocks_total"] += 1
+        _bump("content_filter_blocks_total")
         logger.info("Safety metric: content_filter_blocked session_id=%s", session_id)
         specialties = match_specialties_from_text(clean_text)
         doctors = find_matching_doctors(db, specialties, limit=3)
@@ -121,8 +140,14 @@ def run_chat_pipeline(
 
     # 5. Retrieve RAG knowledge chunks before calling the LangGraph agent
     if not rag_context:
-        rag_context, retrieved_sources = retrieve_medical_knowledge(db, clean_text, limit=3)
+        rag_context, retrieved_sources = retrieve_medical_knowledge(
+            db, _retrieval_query(clean_text, history), limit=3
+        )
         sources = sources or retrieved_sources
+
+    # End the read-only transaction so this request's pooled DB connection is returned before the
+    # LLM call (which can take 10+ seconds). The agent's tools open their own short sessions.
+    db.commit()
 
     # 6. LangGraph Agent execution
     agent_result = run_triage_agent(
@@ -135,7 +160,7 @@ def run_chat_pipeline(
         sources=sources or [],
     )
     if agent_result.get("urgency") == "high":
-        SAFETY_ANALYTICS["emergency_flags_total"] += 1
+        _bump("emergency_flags_total")
         record_emergency_flag()
         logger.warning("Safety metric: agent_emergency_flag session_id=%s", session_id)
 

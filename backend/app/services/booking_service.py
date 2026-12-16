@@ -19,6 +19,7 @@ from app.models.appointment import Appointment
 from app.models.doctor import AppointmentSlot, Doctor
 from app.schemas.appointment import AppointmentDoctorSummary, AppointmentResponse
 from app.services.metrics_service import record_booking
+from app.utils.errors import server_error
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -241,6 +242,8 @@ def book_slot(
                     Appointment.doctor_id == doctor_id,
                     Appointment.appointment_date == appointment_date,
                     Appointment.slot_time == slot_time,
+                    # A cancelled appointment frees its slot; only active bookings block it.
+                    Appointment.status != "cancelled",
                 )
                 .first()
             )
@@ -300,7 +303,7 @@ def book_slot(
             if session.in_transaction():
                 session.rollback()
             record_booking("error")
-            raise HTTPException(status_code=500, detail=f"Booking failed: {exc}") from exc
+            raise server_error("Booking failed.", exc) from exc
         finally:
             if own_session:
                 session.close()

@@ -24,7 +24,7 @@ class ChatSession(Base):
         "ChatMessage",
         back_populates="session",
         cascade="all, delete-orphan",
-        order_by="ChatMessage.created_at",
+        order_by="(ChatMessage.created_at, ChatMessage.id)",
     )
 
 

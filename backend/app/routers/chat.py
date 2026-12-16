@@ -1,7 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException
+import hashlib
+import hmac
+import threading
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import desc
 from sqlalchemy.orm import Session, joinedload
 
+from app.config import get_settings
 from app.database import get_db
 from app.models.chat import ChatMessage, ChatSession
 from app.models.user import User
@@ -16,26 +21,69 @@ from app.schemas.chat import (
 )
 from app.services.chat_pipeline import get_safety_analytics, run_chat_pipeline
 from app.services.metrics_service import set_active_chat_sessions
-from app.utils.dependencies import get_current_user, get_optional_user
+from app.utils.dependencies import get_current_user, get_optional_user, require_role
+from app.utils.errors import server_error
+from app.utils.rate_limit import check_rate_limit, client_ip
 
 router = APIRouter(prefix="/api/chat", tags=["AI Chat"])
+settings = get_settings()
+
+# Caps simultaneous LLM conversations per worker. Each one holds a worker thread for up to a minute;
+# without a cap a burst of chats would take every thread and stall login, booking and payments too.
+_chat_slots = threading.BoundedSemaphore(max(1, settings.MAX_CONCURRENT_CHATS))
+
+
+def session_token(session_id: int) -> str:
+    """Unguessable proof of access to a guest chat session (guest sessions have no owner to check)."""
+    key = settings.JWT_SECRET_KEY.encode("utf-8")
+    return hmac.new(key, f"chat-session:{session_id}".encode("utf-8"), hashlib.sha256).hexdigest()[:40]
+
+
+def _valid_token(session_id: int, token: str | None) -> bool:
+    return bool(token) and hmac.compare_digest(session_token(session_id), token)
+
+
+def _can_use_session(session: ChatSession, user: User | None, token: str | None) -> bool:
+    if session.user_id is not None:
+        return user is not None and session.user_id == user.id
+    return _valid_token(session.id, token)
+
+
+def _chat_rate_limit(request: Request, user: User | None) -> None:
+    identity = f"user:{user.id}" if user else f"ip:{client_ip(request)}"
+    check_rate_limit("chat-minute", identity, limit=20, window_seconds=60)
+    check_rate_limit("chat-day", identity, limit=300, window_seconds=86400)
 
 
 @router.post("/message", response_model=ChatMessageResponse)
 def send_chat_message(
     payload: ChatMessageRequest,
+    request: Request,
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     """Process a patient symptom message with LLM triage and return specialist doctor matches."""
+    _chat_rate_limit(request, current_user)
+    if not _chat_slots.acquire(timeout=15):
+        raise HTTPException(
+            status_code=503,
+            detail="The assistant is busy right now. Please try again in a few seconds.",
+            headers={"Retry-After": "5"},
+        )
     try:
-        effective_user_id = current_user.id if current_user else payload.user_id
+        # Identity comes only from the auth token. A user_id in the request body is ignored:
+        # trusting it let anyone write into another patient's chat history.
+        effective_user_id = current_user.id if current_user else None
 
         session: ChatSession | None = None
         if payload.session_id:
-            session = db.query(ChatSession).filter(ChatSession.id == payload.session_id).first()
-            if session and effective_user_id and session.user_id is None:
-                session.user_id = effective_user_id
+            found = db.query(ChatSession).filter(ChatSession.id == payload.session_id).first()
+            # Someone else's session (or a guess) silently starts a new conversation instead, so their
+            # messages are never read into this conversation's history.
+            if found and _can_use_session(found, current_user, payload.session_token):
+                session = found
+                if effective_user_id and session.user_id is None:
+                    session.user_id = effective_user_id  # a guest who logs in keeps the conversation
 
         if not session:
             session = ChatSession(user_id=effective_user_id, language=payload.language)
@@ -48,16 +96,19 @@ def send_chat_message(
         previous_messages = (
             db.query(ChatMessage)
             .filter(ChatMessage.session_id == session.id)
-            .order_by(ChatMessage.created_at.asc())
+            # id breaks ties: a user message and its reply are saved in one transaction with the same now().
+            .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
+            .limit(6)
             .all()
         )
-        history = [{"role": msg.role, "content": msg.content} for msg in previous_messages[-6:]]
+        history = [{"role": msg.role, "content": msg.content} for msg in reversed(previous_messages)]
+        session_id = session.id
 
         raw_text = payload.message.strip()
 
         pipeline_result = run_chat_pipeline(
             db=db,
-            session_id=session.id,
+            session_id=session_id,
             raw_message=raw_text,
             language=payload.language,
             history=history,
@@ -75,7 +126,7 @@ def send_chat_message(
         ]
 
         user_msg = ChatMessage(
-            session_id=session.id,
+            session_id=session_id,
             user_id=effective_user_id,
             role="user",
             content=clean_user_text,
@@ -87,7 +138,7 @@ def send_chat_message(
         session.language = detected_language
 
         assistant_msg = ChatMessage(
-            session_id=session.id,
+            session_id=session_id,
             user_id=effective_user_id,
             role="assistant",
             content=reply_text,
@@ -115,7 +166,8 @@ def send_chat_message(
         ]
 
         return ChatMessageResponse(
-            session_id=session.id,
+            session_id=session_id,
+            session_token=session_token(session_id),
             message_id=assistant_msg.id,
             reply=reply_text,
             language=detected_language,
@@ -130,7 +182,9 @@ def send_chat_message(
         raise
     except Exception as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Chat processing failed: {exc}") from exc
+        raise server_error("Chat processing failed.", exc) from exc
+    finally:
+        _chat_slots.release()
 
 
 @router.get("/sessions", response_model=list[ChatSessionSummary])
@@ -163,12 +217,13 @@ def list_user_chat_sessions(
             )
         return summaries
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch chat history: {exc}") from exc
+        raise server_error("Failed to fetch chat history.", exc) from exc
 
 
 @router.get("/sessions/{session_id}", response_model=ChatSessionDetail)
 def get_chat_session(
     session_id: int,
+    token: str | None = Query(default=None, max_length=64),
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
@@ -180,12 +235,9 @@ def get_chat_session(
             .filter(ChatSession.id == session_id)
             .first()
         )
-        if not session:
+        # Same 404 for "missing" and "not yours", so session ids cannot be probed.
+        if not session or not _can_use_session(session, current_user, token):
             raise HTTPException(status_code=404, detail="Chat session not found.")
-
-        if session.user_id is not None:
-            if not current_user or session.user_id != current_user.id:
-                raise HTTPException(status_code=403, detail="Access denied to this chat session.")
 
         return ChatSessionDetail(
             id=session.id,
@@ -196,10 +248,10 @@ def get_chat_session(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch chat session: {exc}") from exc
+        raise server_error("Failed to fetch chat session.", exc) from exc
 
 
 @router.get("/safety-metrics")
-def chat_safety_metrics():
+def chat_safety_metrics(_admin: User = Depends(require_role("admin"))):
     """Return safety guardrail analytics counters (PII redactions, emergency flags, blocks)."""
     return get_safety_analytics()

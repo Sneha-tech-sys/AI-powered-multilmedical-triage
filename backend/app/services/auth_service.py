@@ -14,6 +14,10 @@ from app.utils.security import (
 
 settings = get_settings()
 
+# Checked when the email is unknown, so a wrong email takes as long as a wrong password
+# and response timing does not reveal which emails have accounts.
+_DUMMY_PASSWORD_HASH = hash_password("timing-equaliser-not-a-real-password")
+
 
 def set_auth_cookies(response: Response, access_token: str, refresh_token: str) -> None:
     """Set httpOnly JWT cookies on the response."""
@@ -70,7 +74,8 @@ def register_user(db: Session, payload: UserRegister) -> tuple[User, str, str]:
 def authenticate_user(db: Session, payload: UserLogin) -> tuple[User, str, str]:
     """Validate credentials and issue JWT tokens."""
     user = db.query(User).filter(User.email == payload.email.lower()).first()
-    if not user or not verify_password(payload.password, user.password_hash):
+    password_ok = verify_password(payload.password, user.password_hash if user else _DUMMY_PASSWORD_HASH)
+    if not user or not password_ok:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",

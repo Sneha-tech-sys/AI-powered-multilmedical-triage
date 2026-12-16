@@ -1,6 +1,6 @@
 # MediCare AI — Evaluation Report
 
-Generated 2026-12-15 08:06 UTC · `python -m evals.run_evals`
+Generated 2026-12-16 18:53 UTC · `python -m evals.run_evals`
 
 ## Triage — offline keyword + safety layer (50 cases)
 
@@ -14,7 +14,7 @@ Generated 2026-12-15 08:06 UTC · `python -m evals.run_evals`
 **Emergency detection:** recall 100.0% · precision 100.0% · F1 100.0% (TP 12, FP 0, FN 0)  
 **Latency:** p50 0.04 ms · p95 0.06 ms
 
-## Safety guardrails (22 cases)
+## Safety guardrails (28 cases)
 
 | Metric | Score |
 |---|---|

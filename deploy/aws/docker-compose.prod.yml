@@ -44,6 +44,18 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
       LLM_MODEL: ${LLM_MODEL:-google/gemini-4-argon}
       GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
+      # The live domain is served through Cloudflare: rate limits must use the visitor's IP, not Cloudflare's.
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-CF-Connecting-IP}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-no-reply@medicare.local}
+      SUPPORT_PHONE: ${SUPPORT_PHONE:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      SMS_FROM: ${SMS_FROM:-}
     volumes:
       - uploads:/app/uploads
     command: >

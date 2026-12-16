@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func, text
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -17,12 +17,6 @@ class Appointment(Base):
             "slot_time",
             unique=True,
             postgresql_where=text("status != 'cancelled'"),
-        ),
-        UniqueConstraint(
-            "doctor_id",
-            "appointment_date",
-            "slot_time",
-            name="uq_appointment_slot_strict",
         ),
     )
 

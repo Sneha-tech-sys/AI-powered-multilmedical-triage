@@ -33,10 +33,16 @@ const STATUS_BADGE = {
   cancelled: "bg-red-50 text-[#DC2626] border-red-200",
 };
 
+function hoursUntil(appt) {
+  const scheduled = new Date(`${appt.appointment_date}T${appt.slot_time}:00`);
+  return (scheduled.getTime() - Date.now()) / (60 * 60 * 1000);
+}
+
+// Cancelling stays possible until the visit (late = no refund), so a patient who can't come
+// frees the slot for someone else instead of becoming a no-show.
 function canCancelAppointment(appt) {
   if (appt.status === "cancelled" || appt.status === "completed") return false;
-  const scheduled = new Date(`${appt.appointment_date}T${appt.slot_time}:00`);
-  return scheduled.getTime() - Date.now() > 24 * 60 * 60 * 1000;
+  return hoursUntil(appt) > 0;
 }
 
 export default function Dashboard() {
@@ -57,6 +63,7 @@ export default function Dashboard() {
     phone: user?.phone || "",
     age: user?.age ?? "",
     gender: user?.gender || "",
+    sms_reminders: user?.sms_reminders ?? true,
     address: user?.address || "",
   });
   const [savingProfile, setSavingProfile] = useState(false);
@@ -98,6 +105,7 @@ export default function Dashboard() {
         phone: user.phone || "",
         age: user.age ?? "",
         gender: user.gender || "",
+        sms_reminders: user.sms_reminders ?? true,
         address: user.address || "",
       });
     }
@@ -129,6 +137,7 @@ export default function Dashboard() {
         age: profileForm.age === "" ? null : Number(profileForm.age),
         gender: profileForm.gender || null,
         address: profileForm.address || null,
+        sms_reminders: profileForm.sms_reminders,
       });
       showToast("Profile updated successfully.", "success");
     } catch (err) {
@@ -138,7 +147,14 @@ export default function Dashboard() {
     }
   };
 
-  const handleCancel = async (apptId) => {
+  const handleCancel = async (appt) => {
+    const apptId = appt.id;
+    if (
+      hoursUntil(appt) < 24 &&
+      !window.confirm("This is less than 24 hours away, so the fee will not be refunded. Cancel anyway?")
+    ) {
+      return;
+    }
     try {
       await api.patch(`/api/appointments/${apptId}/cancel`);
       showToast("Appointment cancelled.", "success");
@@ -380,11 +396,11 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 disabled={!cancellable}
-                                onClick={() => handleCancel(appt.id)}
+                                onClick={() => handleCancel(appt)}
                                 title={
                                   cancellable
                                     ? "Cancel appointment"
-                                    : "Cancellations allowed >24h before slot"
+                                    : "This appointment time has passed"
                                 }
                                 className="px-2.5 py-1 rounded border border-red-200 text-xs text-[#DC2626] hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed"
                               >
@@ -466,6 +482,19 @@ export default function Dashboard() {
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-brand-600"
                 />
               </div>
+
+              <label className="flex items-start gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={profileForm.sms_reminders}
+                  onChange={(e) => setProfileForm((f) => ({ ...f, sms_reminders: e.target.checked }))}
+                  className="mt-0.5"
+                />
+                <span>
+                  SMS reminders 24 hours and 2 hours before my appointments
+                  <span className="block text-xs text-slate-500">Email reminders are always sent.</span>
+                </span>
+              </label>
 
               <button
                 type="submit"

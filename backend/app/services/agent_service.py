@@ -1,4 +1,3 @@
-from contextvars import ContextVar
 from datetime import date
 import json
 import logging
@@ -9,7 +8,6 @@ from typing import Any, Literal, TypedDict
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
-from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
@@ -26,23 +24,25 @@ from app.services.doctor_match_service import (
 )
 from app.services.llm_service import (
     FALLBACK_TEMPLATES,
-    _extract_json_and_clean_reply,
     detect_message_language,
 )
 from app.services.metrics_service import observe_llm_latency
-from app.services.safety_service import EMERGENCY_BANNER_TEXT, emergency_check
+from app.services.safety_service import EMERGENCY_BANNER_TEXT, emergency_check, is_general_info_question
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
-_db_ctx: ContextVar[Session | None] = ContextVar("agent_db_session", default=None)
+VALID_INTENTS = {"symptoms", "health_question", "app_help", "other"}
+URGENCY_RANK = {"low": 0, "medium": 1, "high": 2}
 
 
 def _get_session() -> tuple[Session, bool]:
-    """Return active request DB session or create a short-lived fallback session."""
-    db = _db_ctx.get()
-    if db is not None:
-        return db, False
+    """Open a short-lived DB session for one tool call.
+
+    Tools run between LLM calls that can take many seconds. Borrowing the request's session would hold
+    a pooled connection for the whole conversation turn, and with many users chatting at once the pool
+    (shared with login, booking, payments) runs dry. A fresh session per tool returns it immediately.
+    """
     return SessionLocal(), True
 
 
@@ -130,7 +130,7 @@ def detect_emergency(symptoms: str) -> Literal["low", "medium", "high"]:
         return "high"
     det = detect_urgency_from_text(symptoms or "")
     if det == "high":
-        return "high"
+        return "medium" if is_general_info_question(symptoms or "") else "high"
     if det == "medium" or urgency == "medium":
         return "medium"
     return "low"
@@ -166,45 +166,60 @@ def _build_agent_system_prompt(
     effective_language: str,
     rag_context: str = "",
 ) -> str:
-    """Build strict language and medical-safety prompt for the LangGraph agent."""
+    """System prompt: answer what was asked, briefly and honestly; triage only when symptoms are described."""
     if requested_language in ("English", "Hindi", "Hinglish"):
-        language_rule = (
-            f"Respond ONLY in {requested_language}. "
-            "Do not switch languages unless the user's selected language is Auto."
+        script = " (Hindi in Devanagari script)" if requested_language == "Hindi" else (
+            " (Hindi words in English letters)" if requested_language == "Hinglish" else ""
         )
+        language_rule = f"Reply only in {requested_language}{script}."
     else:
         language_rule = (
-            "Automatically detect the exact language, dialect, and script of the user's latest message "
-            "and respond ONLY in that same language and script (e.g. Hinglish in Latin letters if user wrote Hinglish, "
-            "Hindi in Devanagari if Devanagari, Spanish if Spanish, English if English). "
-            f"(Language hint: {effective_language}.)"
+            "Reply in the same language and script as the user's latest message: Hinglish in English letters "
+            "if they wrote Hinglish, Hindi in Devanagari if they wrote Devanagari, and so on. "
+            f"If the message is too short to tell (like 'ok' or '2 days'), use {effective_language}."
         )
 
     rag_block = ""
     if rag_context.strip():
         rag_block = (
-            "\n\nRelevant verified medical knowledge:\n"
+            "\n\nREFERENCE NOTES (retrieved automatically; they may not fit the question):\n"
             f"{rag_context.strip()}\n"
-            "When referencing facts from these snippets, cite them explicitly (e.g., 'Based on MedlinePlus: ...')."
+            "Use a note only if it directly answers the question, and then name its source in brackets, "
+            "e.g. (MedlinePlus). Never mention notes you did not use."
         )
 
-    return (
-        "You are a warm, empathetic female AI medical triage assistant at MediCare AI Hospital. "
-        f"{language_rule} "
-        "Do NOT diagnose or prescribe medicines or dosages. "
-        "IMPORTANT TWO-STEP TRIAGE RULE:\n"
-        "1. CLARIFY FIRST (NO DOCTORS YET): If the patient's message is a greeting, vague, or lacks clear clinical details "
-        "(such as symptom duration, severity, exact location, or accompanying symptoms), ONLY ask 2-3 clear, friendly clarifying questions. "
-        "Do NOT recommend any specialty or doctor yet, do NOT call `search_doctors`, and set "
-        '"needs_clarification": true and "suggested_specialties": [] in the trailing JSON.\n'
-        "2. SUGGEST DOCTORS ONLY WHEN CLEAR: Once the patient has provided clear symptom details (either upfront or after answering your questions), "
-        "give brief triage guidance, you may call tools (`search_doctors`, `check_doctor_availability`, `get_consultation_fee`, `detect_emergency`) when helpful, "
-        f"suggest 1-2 specialist types from this exact canonical English list: {CANONICAL_SPECIALTIES}, "
-        'and set "needs_clarification": false with "suggested_specialties": ["..."].\n'
-        "At the very end of your final answer, append ONLY this JSON block using canonical English specialty names:\n"
-        '{ "needs_clarification": true|false, "suggested_specialties": ["..."], "urgency": "low|medium|high" }'
-        f"{rag_block}"
-    )
+    return f"""You are the health assistant of MediCare AI, a hospital app in India. You help people understand \
+health questions, decide how soon they need care, pick the right kind of doctor, and use this app \
+(booking, payment, cancelling, video consults, lab report explanations). Today is {date.today().isoformat()}.
+
+HOW TO ANSWER
+- Answer exactly what was asked, first. No greeting, no repeating the question, no filler, no long disclaimers.
+- Keep it short: 2-5 sentences or a few bullets, under 120 words, unless the user asks for more detail.
+- Be humble and honest. Say "this can be due to...", never "you have...". If something cannot be known \
+without an examination or a test, say that plainly. If you do not know, say so.
+- Never invent facts, numbers, doctor names, timings, fees or availability. For doctors, slots and fees, \
+use the tools; if a tool returns nothing, say so.
+- Use the conversation so far. Never ask for something the user already told you.
+- If the user describes their own (or a family member's) symptoms and an important detail is missing, \
+ask at most 2 short questions, and only ones that would change your advice. If you already know enough, \
+don't ask; give guidance.
+- Suggest a type of doctor only when the user describes symptoms or asks which doctor to see. \
+Do not push a doctor for general questions or app questions.
+- Never diagnose with certainty, name a medicine to take, or give a dose. If asked, say in one sentence \
+that a doctor or pharmacist has to decide that, then help with what you can.
+- Possible emergency (chest pain, trouble breathing, fainting, stroke signs, heavy bleeding, suicidal \
+thoughts): your first line tells them to call 108 / 112 or go to the nearest emergency room now.
+- Only help with health and this app. For anything else, say so in one sentence.
+- {language_rule}{rag_block}
+
+OUTPUT FORMAT
+After your answer, put this JSON on the last line. It is removed before the user sees the reply:
+{{"intent": "symptoms|health_question|app_help|other", "needs_clarification": true|false, \
+"suggested_specialties": [], "urgency": "low|medium|high"}}
+- intent: "symptoms" only when the user describes a current health problem of theirs or someone they care for.
+- suggested_specialties: 1-2 names from {CANONICAL_SPECIALTIES}, only when intent is "symptoms" and you \
+are recommending a doctor in this reply; otherwise [].
+- needs_clarification: true when you asked questions instead of recommending a doctor."""
 
 
 def _classify_symptom_node(state: AgentState) -> dict[str, Any]:
@@ -238,8 +253,8 @@ def _ask_clarification_node(state: AgentState) -> dict[str, Any]:
             api_key=settings.LLM_API_KEY,
             base_url=settings.LLM_BASE_URL or None,
             model=settings.LLM_MODEL,
-            temperature=0.3,
-            max_tokens=700,
+            temperature=0.2,
+            max_tokens=500,
             timeout=20.0,
         ).bind_tools(AGENT_TOOLS)
 
@@ -302,38 +317,157 @@ def _ask_clarification_node(state: AgentState) -> dict[str, Any]:
         return {"raw_llm_reply": ""}
 
 
-def _extract_clarification_flag(raw_reply: str) -> bool:
-    """Return True if the LLM trailing JSON indicates more clarification is needed before suggesting doctors."""
-    match = re.search(
-        r"```(?:json)?\s*(\{.*?\})\s*```|(\{[^{}]*\"suggested_specialties\"[^{}]*\})\s*$",
-        raw_reply,
-        re.DOTALL,
-    )
+_TRAILING_JSON = re.compile(
+    r"```(?:json)?\s*(\{.*?\})\s*```\s*$|(\{[^{}]*\"suggested_specialties\"[^{}]*\})\s*$",
+    re.DOTALL,
+)
+
+
+def _parse_llm_reply(raw_reply: str) -> tuple[str, dict[str, Any] | None]:
+    """Split the model output into (text shown to the user, trailing JSON or None)."""
+    match = _TRAILING_JSON.search(raw_reply.strip())
     if not match:
-        return False
-    json_str = match.group(1) or match.group(2)
+        return raw_reply.strip(), None
     try:
-        parsed = json.loads(json_str)
+        data = json.loads(match.group(1) or match.group(2))
     except json.JSONDecodeError:
+        return raw_reply.strip(), None
+    clean = raw_reply.strip()[: match.start()].strip()
+    return (clean or raw_reply.strip()), data if isinstance(data, dict) else None
+
+
+def _canonical_specialties(raw: Any) -> list[str]:
+    canonical = {s.lower(): s for s in CANONICAL_SPECIALTIES}
+    out: list[str] = []
+    for item in raw if isinstance(raw, list) else []:
+        name = canonical.get(str(item).strip().lower())
+        if name and name not in out:
+            out.append(name)
+    return out[:2]
+
+
+def _extract_clarification_flag(raw_reply: str) -> bool:
+    """Return True if the LLM trailing JSON says it is still asking questions (kept for callers/tests)."""
+    _, data = _parse_llm_reply(raw_reply)
+    if not data:
         return False
-    if parsed.get("needs_clarification") is True:
+    if data.get("needs_clarification") is True:
         return True
-    specs = parsed.get("suggested_specialties")
-    if isinstance(specs, list) and len(specs) == 0:
-        return True
-    return False
+    specs = data.get("suggested_specialties")
+    return isinstance(specs, list) and len(specs) == 0
+
+
+FALLBACK_CLARIFY = {
+    "English": "Please tell me: what symptoms do you have, and for how long? "
+               "Then I can tell you which doctor to see and how soon.",
+    "Hinglish": "Kripya batayein: aapko kya takleef hai aur kab se? "
+                "Phir main bata sakti hoon ki kis doctor ko aur kitni jaldi dikhana hai.",
+    "Hindi": "कृपया बताएं: आपको क्या तकलीफ है और कब से? "
+             "फिर मैं बता सकती हूँ कि किस डॉक्टर को और कितनी जल्दी दिखाना है।",
+}
+
+FALLBACK_CANNOT_ANSWER = {
+    "English": "Sorry, I can't answer detailed health questions right now. If this is about your test results, "
+               "upload the report under Reports for a plain-language explanation. If you tell me your symptoms, "
+               "I can tell you which doctor to see.",
+    "Hinglish": "Maaf kijiye, main abhi detailed health sawaalon ka jawab nahi de sakti. Agar yeh aapki test report "
+                "ke baare mein hai, to Reports mein report upload karein, wahan simple bhasha mein samjhaya jayega. "
+                "Apne symptoms batayein, to main bata sakti hoon ki kis doctor ko dikhana hai.",
+    "Hindi": "माफ़ कीजिए, मैं अभी विस्तृत स्वास्थ्य सवालों का जवाब नहीं दे सकती। अगर यह आपकी जांच रिपोर्ट के बारे में है, "
+             "तो Reports में रिपोर्ट अपलोड करें, वहां सरल भाषा में समझाया जाएगा। अपने लक्षण बताएं, तो मैं बता सकती हूँ "
+             "कि किस डॉक्टर को दिखाना है।",
+}
+
+_QUESTION_START = re.compile(
+    r"^\s*(what|why|how|is|are|can|should|does|do|which|when|kya|kyun|kaise|kab|क्या|क्यों|कैसे)\b", re.IGNORECASE
+)
+
+
+def _looks_like_question(message: str) -> bool:
+    text = (message or "").strip()
+    return text.endswith("?") or bool(_QUESTION_START.search(text))
+
+
+FALLBACK_DETAILS = {
+    "English": "How long have you had it, and how bad is it on a scale of 1 to 10? "
+               "Do you also have fever, vomiting or any other symptom?",
+    "Hinglish": "Yeh kab se hai, aur 1 se 10 mein kitna zyada hai? Saath mein bukhar, ulti ya koi aur symptom bhi hai?",
+    "Hindi": "यह कब से है, और 1 से 10 में कितना ज़्यादा है? साथ में बुखार, उल्टी या कोई और लक्षण भी है?",
+}
+
+# Answers about this app, used when no LLM is available. Keys are matched as whole words.
+_APP_HELP = [
+    (r"\b(cancel|cancellation|refund)\b", {
+        "English": "Open Dashboard → My Appointments and tap Cancel. Cancellation is free up to 24 hours before "
+                   "the appointment; the refund goes back to your original payment method.",
+        "Hinglish": "Dashboard → My Appointments mein Cancel dabayein. Appointment se 24 ghante pehle tak "
+                    "cancel free hai; refund usi payment method mein wapas aata hai.",
+        "Hindi": "डैशबोर्ड → My Appointments में Cancel दबाएं। अपॉइंटमेंट से 24 घंटे पहले तक रद्द करना मुफ़्त है; "
+                 "रिफंड उसी पेमेंट तरीके में वापस आता है।",
+    }),
+    (r"\b(reschedul\w*|change (my )?(slot|time|date))\b", {
+        "English": "Open Dashboard → My Appointments and choose Reschedule to pick another free slot with the same doctor.",
+        "Hinglish": "Dashboard → My Appointments mein Reschedule chunein aur usi doctor ka koi aur khali slot lein.",
+        "Hindi": "डैशबोर्ड → My Appointments में Reschedule चुनें और उसी डॉक्टर का कोई दूसरा खाली स्लॉट लें।",
+    }),
+    (r"\b(book|booking|appointment)\b", {
+        "English": "Go to Doctors, choose a doctor, pick a free slot, fill in the patient details and pay. "
+                   "You'll get a confirmation email with the details.",
+        "Hinglish": "Doctors page par doctor chunein, khali slot select karein, patient details bharein aur payment karein. "
+                    "Confirmation email aapko mil jayega.",
+        "Hindi": "Doctors पेज पर डॉक्टर चुनें, खाली स्लॉट चुनें, मरीज़ की जानकारी भरें और भुगतान करें। "
+                 "पुष्टि का ईमेल आपको मिल जाएगा।",
+    }),
+    (r"\b(video|online consult\w*|teleconsult\w*)\b", {
+        "English": "Every confirmed appointment has a video consult link. Open it from Dashboard → My Appointments "
+                   "a few minutes before your slot.",
+        "Hinglish": "Har confirmed appointment ka video consult link hota hai. Slot se kuch minute pehle "
+                    "Dashboard → My Appointments se kholein.",
+        "Hindi": "हर कन्फ़र्म अपॉइंटमेंट का वीडियो कंसल्ट लिंक होता है। स्लॉट से कुछ मिनट पहले "
+                 "डैशबोर्ड → My Appointments से खोलें।",
+    }),
+    (r"\b(report|lab report|upload)\b", {
+        "English": "Go to Reports and upload a PDF or photo of your lab report. It is explained in simple language, "
+                   "with values outside the normal range highlighted.",
+        "Hinglish": "Reports page par apni lab report ki PDF ya photo upload karein. Aapko simple language mein "
+                    "samjhaya jayega aur normal range se bahar wali values highlight hongi.",
+        "Hindi": "Reports पेज पर अपनी लैब रिपोर्ट की PDF या फ़ोटो अपलोड करें। सरल भाषा में समझाया जाएगा और "
+                 "सामान्य सीमा से बाहर की वैल्यू हाइलाइट होंगी।",
+    }),
+]
+
+
+def _app_help_answer(message: str, lang_key: str) -> str | None:
+    text = (message or "").lower()
+    # A symptom description that mentions an appointment is still a symptom description.
+    if has_clear_symptom_signal(text):
+        return None
+    for pattern, answers in _APP_HELP:
+        if re.search(pattern, text):
+            return answers.get(lang_key, answers["English"])
+    return None
 
 
 def _suggest_specialty_node(state: AgentState) -> dict[str, Any]:
     """Node 3: Extract structured specialties & urgency from LLM output or keyword matcher."""
     raw = state.get("raw_llm_reply", "").strip()
     if raw:
-        needs_clarification = _extract_clarification_flag(raw)
-        clean_reply, specialties, llm_urgency = _extract_json_and_clean_reply(
-            raw, state["user_message"]
-        )
-        final_urgency = "high" if state.get("urgency") == "high" else llm_urgency
-        if needs_clarification and final_urgency != "high":
+        clean_reply, data = _parse_llm_reply(raw)
+        data = data or {}
+        llm_urgency = str(data.get("urgency", "")).strip().lower()
+        if llm_urgency not in URGENCY_RANK:
+            llm_urgency = "low"
+        # The deterministic red-flag check can raise urgency but the model can never lower it.
+        rule_urgency = state.get("urgency") if state.get("urgency") in URGENCY_RANK else "low"
+        final_urgency = max(rule_urgency, llm_urgency, key=URGENCY_RANK.__getitem__)
+
+        intent = str(data.get("intent", "")).strip().lower()
+        specialties = _canonical_specialties(data.get("suggested_specialties"))
+        needs_clarification = data.get("needs_clarification") is True or not specialties
+        # Doctor cards only when the model recommended a doctor for symptoms. A missing JSON block,
+        # a general question or an app question gets a plain answer, not a doctor list nobody asked for.
+        recommend = bool(specialties) and not needs_clarification and intent in ("", "symptoms")
+        if not recommend:
             return {
                 "reply": clean_reply,
                 "suggested_specialties": [],
@@ -359,62 +493,27 @@ def _suggest_specialty_node(state: AgentState) -> dict[str, Any]:
     )
     combined_text = f"{user_history_text} {state['user_message']}".strip()
 
-    if not has_clear_symptom_signal(combined_text):
-        if lang_key == "Hindi":
-            ask_reply = (
-                "नमस्ते! मैं आपकी मदद करने के लिए यहाँ हूँ। कृपया मुझे अपने लक्षणों के बारे में थोड़ा स्पष्ट बताएं:\n"
-                "1. आपको शरीर के किस हिस्से में दर्द या परेशानी हो रही है?\n"
-                "2. यह समस्या कब से है और कितनी तेज है?\n"
-                "3. क्या इसके साथ बुखार, चक्कर या कोई अन्य लक्षण भी हैं?"
-            )
-        elif lang_key == "Hinglish":
-            ask_reply = (
-                "Hello! Main aapki madad karne ke liye yahan hoon. Kripya apne symptoms clearly batayein:\n"
-                "1. Aapko kis jagah par dard ya problem ho rahi hai?\n"
-                "2. Yeh problem kab se hai aur kitni tez hai?\n"
-                "3. Kya iske saath bukhar, chakkar ya koi aur symptom bhi hai?"
-            )
-        else:
-            ask_reply = (
-                "Hello! I'm here to help guide you to the right specialist. Could you please share a few details first?\n"
-                "1. What specific symptoms are you experiencing and where?\n"
-                "2. How long have you had these symptoms, and how severe are they (1–10)?\n"
-                "3. Are you noticing any other symptoms like fever, nausea, or dizziness?"
-            )
+    faq = _app_help_answer(state["user_message"], lang_key)
+    if faq:
+        return {"reply": faq, "suggested_specialties": [], "suggested_doctors": [], "needs_clarification": True}
+
+    if not has_clear_symptom_signal(state["user_message"]) and _looks_like_question(state["user_message"]):
+        # Without the LLM there is no reliable way to answer free-form questions. Say so honestly
+        # instead of replying with an unrelated symptom questionnaire.
         return {
-            "reply": ask_reply,
+            "reply": FALLBACK_CANNOT_ANSWER.get(lang_key, FALLBACK_CANNOT_ANSWER["English"]),
             "suggested_specialties": [],
             "suggested_doctors": [],
             "needs_clarification": True,
         }
 
-    # Even when a symptom keyword is present, if this is a short first message with no prior clarification,
-    # ask clarifying questions first before recommending doctors.
     has_prior_assistant = any(t.get("role") == "assistant" for t in history)
-    if not has_prior_assistant and len(state["user_message"].split()) < 8:
-        if lang_key == "Hindi":
-            clarify_reply = (
-                "आपके लक्षण समझने के लिए कृपया ये बातें बताएं ताकि मैं सही डॉक्टर सुझा सकूँ:\n"
-                "1. यह समस्या कितने दिनों से है?\n"
-                "2. 1 से 10 के पैमाने पर तकलीफ कितनी है?\n"
-                "3. क्या इसके साथ कोई और लक्षण (जैसे बुखार, चक्कर या कमजोरी) भी हैं?"
-            )
-        elif lang_key == "Hinglish":
-            clarify_reply = (
-                "Aapke symptoms achhe se samajhne ke liye kripya yeh details batayein:\n"
-                "1. Yeh problem kitne dino se ho rahi hai?\n"
-                "2. 1 se 10 ke scale par dard ya takleef kitni hai?\n"
-                "3. Kya iske saath bukhar, chakkar ya koi aur symptom bhi feel ho raha hai?"
-            )
-        else:
-            clarify_reply = (
-                "To recommend the right specialist for you, could you clarify a few details first?\n"
-                "1. How long have you been experiencing this?\n"
-                "2. How severe is it on a scale of 1 to 10?\n"
-                "3. Do you have any accompanying symptoms like fever, dizziness, or nausea?"
-            )
+    has_symptom = has_clear_symptom_signal(combined_text)
+    if not has_symptom or (not has_prior_assistant and len(state["user_message"].split()) < 5):
+        # Not enough to go on: ask what matters most, without re-asking what the user already said.
+        prompts = FALLBACK_DETAILS if has_symptom else FALLBACK_CLARIFY
         return {
-            "reply": clarify_reply,
+            "reply": prompts.get(lang_key, prompts["English"]),
             "suggested_specialties": [],
             "suggested_doctors": [],
             "needs_clarification": True,
@@ -427,6 +526,19 @@ def _suggest_specialty_node(state: AgentState) -> dict[str, Any]:
         "suggested_specialties": specialties,
         "needs_clarification": False,
     }
+
+
+def _sources_used(reply: str, sources: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Keep only sources whose publisher the reply actually cites; listing unused ones misleads users."""
+    used, seen = [], set()
+    lowered = (reply or "").lower()
+    for src in sources:
+        name = src.get("source", "")
+        publisher = name.split("—")[0].split("-")[0].strip().lower()
+        if publisher and publisher in lowered and name not in seen:
+            used.append(src)
+            seen.add(name)
+    return used
 
 
 def _serialize_doctor(doc: Doctor) -> dict[str, Any]:
@@ -496,6 +608,8 @@ def _final_response_node(state: AgentState) -> dict[str, Any]:
         }
 
     reply = re.sub(r"\n{3,}", "\n\n", (state.get("reply") or "").strip())
+    if state.get("urgency") == "high" and "108" not in reply and "112" not in reply:
+        reply = f"{EMERGENCY_BANNER_TEXT}\n\n{reply}"
     return {"reply": reply}
 
 
@@ -535,7 +649,9 @@ def _build_triage_graph():
     builder.add_edge("fetch_doctors", "final_response")
     builder.add_edge("final_response", END)
 
-    return builder.compile(checkpointer=MemorySaver())
+    # No checkpointer: history comes from the database on every turn. LangGraph's in-memory saver kept
+    # every session's state in RAM forever and only worked within one process.
+    return builder.compile()
 
 
 _triage_graph = _build_triage_graph()
@@ -551,7 +667,6 @@ def run_triage_agent(
     sources: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Execute the stateful LangGraph triage workflow for a chat session."""
-    token = _db_ctx.set(db)
     try:
         initial_state: AgentState = {
             "session_id": session_id,
@@ -568,17 +683,18 @@ def run_triage_agent(
             "suggested_doctors": [],
             "needs_clarification": False,
         }
-        result = _triage_graph.invoke(
-            initial_state,
-            config={"configurable": {"thread_id": f"chat-session-{session_id}"}},
-        )
+        result = _triage_graph.invoke(initial_state)
         return {
             "reply": result.get("reply", ""),
             "suggested_specialties": result.get("suggested_specialties", ["General Physician"]),
             "suggested_doctors": result.get("suggested_doctors", []),
             "urgency": result.get("urgency", "low"),
-            "sources": result.get("sources", []),
+            # Rule-based replies (no LLM output) use no sources at all.
+            "sources": _sources_used(result.get("reply", ""), result.get("sources", []))
+            if result.get("raw_llm_reply")
+            else [],
             "language": result.get("effective_language", "English"),
         }
-    finally:
-        _db_ctx.reset(token)
+    except Exception:
+        logger.exception("Triage agent failed for session %s", session_id)
+        raise

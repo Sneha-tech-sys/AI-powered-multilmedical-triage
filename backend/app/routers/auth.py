@@ -20,11 +20,18 @@ from app.services.auth_service import (
     set_auth_cookies,
 )
 from app.utils.dependencies import get_current_user
+from app.utils.rate_limit import check_rate_limit, rate_limit
+from app.utils.errors import server_error
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
-@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=AuthResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit("register", limit=10, window_seconds=3600))],
+)
 def register(payload: UserRegister, response: Response, db: Session = Depends(get_db)):
     """Register a new patient account and return JWT tokens."""
     try:
@@ -39,12 +46,18 @@ def register(payload: UserRegister, response: Response, db: Session = Depends(ge
         raise
     except Exception as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Registration failed: {exc}") from exc
+        raise server_error("Registration failed.", exc) from exc
 
 
-@router.post("/login", response_model=AuthResponse)
+@router.post(
+    "/login",
+    response_model=AuthResponse,
+    dependencies=[Depends(rate_limit("login-ip", limit=30, window_seconds=300))],
+)
 def login(payload: UserLogin, response: Response, db: Session = Depends(get_db)):
     """Authenticate user with email and password."""
+    # Per-account limit: stops password guessing against one account from many IPs.
+    check_rate_limit("login-account", payload.email, limit=10, window_seconds=900)
     try:
         user, access_token, refresh_token = authenticate_user(db, payload)
         set_auth_cookies(response, access_token, refresh_token)
@@ -56,10 +69,14 @@ def login(payload: UserLogin, response: Response, db: Session = Depends(get_db))
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Login failed: {exc}") from exc
+        raise server_error("Login failed.", exc) from exc
 
 
-@router.post("/refresh", response_model=TokenResponse)
+@router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    dependencies=[Depends(rate_limit("refresh", limit=60, window_seconds=300))],
+)
 def refresh(
     request: Request,
     response: Response,
@@ -75,7 +92,7 @@ def refresh(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Token refresh failed: {exc}") from exc
+        raise server_error("Token refresh failed.", exc) from exc
 
 
 @router.post("/logout")
@@ -101,10 +118,12 @@ def update_me(
     try:
         update_data = payload.model_dump(exclude_unset=True)
         for field, value in update_data.items():
+            if field == "sms_reminders" and value is None:
+                continue  # not nullable: "null" means "leave as is"
             setattr(current_user, field, value)
         db.commit()
         db.refresh(current_user)
         return current_user
     except Exception as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Failed to update profile: {exc}") from exc
+        raise server_error("Failed to update profile.", exc) from exc

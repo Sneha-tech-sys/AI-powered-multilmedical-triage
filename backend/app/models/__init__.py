@@ -5,6 +5,7 @@ from app.models.payment import Payment
 from app.models.chat import ChatSession, ChatMessage
 from app.models.knowledge import MedicalKnowledge
 from app.models.health_record import HealthRecord
+from app.models.reminder import AppointmentReminder
 
 __all__ = [
     "User",
@@ -16,4 +17,5 @@ __all__ = [
     "ChatMessage",
     "MedicalKnowledge",
     "HealthRecord",
+    "AppointmentReminder",
 ]

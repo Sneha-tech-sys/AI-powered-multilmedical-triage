@@ -6,6 +6,7 @@ import numpy as np
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.services.embedding_service import embed_text
 
 logger = logging.getLogger(__name__)
@@ -75,10 +76,16 @@ def retrieve_medical_knowledge(
     db: Session,
     query: str,
     limit: int = 3,
+    min_similarity: float | None = None,
 ) -> tuple[str, list[dict[str, str]]]:
-    """Retrieve top-K relevant medical knowledge snippets via pgvector or NumPy cosine fallback."""
+    """Retrieve top-K relevant medical knowledge snippets via pgvector or NumPy cosine fallback.
+
+    Snippets below `min_similarity` (cosine) are dropped: an off-topic snippet in the prompt makes the
+    model answer a different question than the one asked, which is worse than no snippet at all.
+    """
     if not query or not query.strip():
         return "", []
+    threshold = get_settings().RAG_MIN_SIMILARITY if min_similarity is None else min_similarity
 
     try:
         query_emb = embed_text(query)
@@ -89,13 +96,14 @@ def retrieve_medical_knowledge(
             vec_lit = format_pgvector_literal(query_emb)
             res = db.execute(
                 text(
-                    "SELECT content, source FROM medical_knowledge "
+                    "SELECT content, source, 1 - (embedding <=> CAST(:qvec AS vector)) AS similarity "
+                    "FROM medical_knowledge "
                     "WHERE embedding IS NOT NULL "
                     "ORDER BY embedding <=> CAST(:qvec AS vector) LIMIT :lim"
                 ),
                 {"qvec": vec_lit, "lim": limit},
             ).fetchall()
-            rows = [(r[0], r[1]) for r in res]
+            rows = [(r[0], r[1]) for r in res if float(r[2]) >= threshold]
         else:
             all_rows = db.execute(
                 text(
@@ -117,7 +125,7 @@ def retrieve_medical_knowledge(
                     sim = float(np.dot(q_arr, v_arr) / (q_norm * v_norm))
                     scored.append((sim, content, source))
                 scored.sort(key=lambda item: item[0], reverse=True)
-                rows = [(content, source) for _, content, source in scored[:limit]]
+                rows = [(content, source) for sim, content, source in scored[:limit] if sim >= threshold]
 
         if not rows:
             return "", []

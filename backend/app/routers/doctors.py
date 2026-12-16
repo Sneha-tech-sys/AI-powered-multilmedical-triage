@@ -17,6 +17,7 @@ from app.schemas.doctor import (
 from app.services.doctor_match_service import CANONICAL_SPECIALTIES
 from app.services.doctor_search_service import semantic_doctor_search
 from app.services.nearby_service import fetch_osm_places, haversine_km, rank_places_for_specialty
+from app.utils.errors import server_error
 
 router = APIRouter(prefix="/api/doctors", tags=["Doctors"])
 
@@ -86,7 +87,7 @@ def search_doctors_semantic(
             )
         return DoctorSearchResponse(items=items, total=len(items), query=payload.query)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Doctor semantic search failed: {exc}") from exc
+        raise server_error("Doctor semantic search failed.", exc) from exc
 
 
 @router.get("", response_model=DoctorListResponse)
@@ -165,7 +166,7 @@ def list_doctors(
             total_pages=total_pages,
         )
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch doctors: {exc}") from exc
+        raise server_error("Failed to fetch doctors.", exc) from exc
 
 
 @router.get("/{doctor_id}", response_model=DoctorResponse)
@@ -179,7 +180,7 @@ def get_doctor(doctor_id: int, db: Session = Depends(get_db)):
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch doctor profile: {exc}") from exc
+        raise server_error("Failed to fetch doctor profile.", exc) from exc
 
 
 @router.get("/{doctor_id}/slots", response_model=list[AppointmentSlotResponse])
@@ -209,4 +210,4 @@ def get_doctor_slots(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch slots: {exc}") from exc
+        raise server_error("Failed to fetch slots.", exc) from exc

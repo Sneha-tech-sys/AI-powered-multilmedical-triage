@@ -28,6 +28,15 @@ class UserRegister(BaseModel):
             raise ValueError("Please enter a valid phone number.")
         return v.strip()
 
+    @field_validator("password")
+    @classmethod
+    def strong_password(cls, v: str) -> str:
+        if not re.search(r"[A-Za-z]", v) or not re.search(r"\d", v):
+            raise ValueError("Password must contain at least one letter and one number.")
+        if v.strip().lower() in {"password1", "password123", "12345678a", "qwerty123", "abc12345"}:
+            raise ValueError("This password is too common. Please choose another.")
+        return v
+
     @field_validator("confirm_password")
     @classmethod
     def check_passwords_match(cls, v: str | None, info) -> str | None:
@@ -59,6 +68,7 @@ class UserProfileUpdate(BaseModel):
     age: int | None = Field(default=None, ge=0, le=120)
     gender: str | None = Field(default=None, max_length=20)
     address: str | None = Field(default=None, max_length=500)
+    sms_reminders: bool | None = None
 
     @field_validator("phone")
     @classmethod
@@ -83,6 +93,7 @@ class UserResponse(BaseModel):
     age: int | None = None
     gender: str | None = None
     address: str | None = None
+    sms_reminders: bool = True
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

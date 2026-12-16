@@ -1,9 +1,12 @@
 from datetime import datetime, timedelta
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, status
 from sqlalchemy import desc
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from zoneinfo import ZoneInfo
+
+from app.config import get_settings
 from app.database import get_db
 from app.models.appointment import Appointment
 from app.models.doctor import AppointmentSlot, Doctor
@@ -14,7 +17,9 @@ from app.schemas.appointment import (
     AppointmentResponse,
 )
 from app.services.booking_service import book_slot, serialize_appointment
+from app.services.email_service import build_appointment_email, send_appointment_email
 from app.utils.dependencies import get_current_user
+from app.utils.errors import server_error
 
 router = APIRouter(prefix="/api/appointments", tags=["Appointments"])
 
@@ -30,6 +35,11 @@ def _parse_slot_datetime(appointment_date, slot_time: str) -> datetime:
         hour,
         minute,
     )
+
+
+def _lock_appointment(db: Session, appointment_id: int) -> None:
+    """SELECT ... FOR UPDATE on the appointment row, then reload it with the locked values."""
+    db.query(Appointment).filter(Appointment.id == appointment_id).with_for_update().populate_existing().one()
 
 
 @router.get("", response_model=list[AppointmentResponse])
@@ -48,7 +58,7 @@ def list_my_appointments(
         )
         return [_serialize_appointment(a) for a in appointments]
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to load appointments: {exc}") from exc
+        raise server_error("Failed to load appointments.", exc) from exc
 
 
 @router.get("/{appointment_id}", response_model=AppointmentResponse)
@@ -71,7 +81,7 @@ def get_appointment(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch appointment: {exc}") from exc
+        raise server_error("Failed to fetch appointment.", exc) from exc
 
 
 @router.post("", response_model=AppointmentResponse, status_code=status.HTTP_201_CREATED)
@@ -102,6 +112,7 @@ def create_appointment(
 @router.patch("/{appointment_id}/cancel", response_model=AppointmentResponse)
 def cancel_appointment(
     appointment_id: int,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -115,17 +126,21 @@ def cancel_appointment(
         )
         if not appointment:
             raise HTTPException(status_code=404, detail="Appointment not found.")
+        # Serialise concurrent cancel/reschedule/doctor actions on this appointment.
+        _lock_appointment(db, appointment.id)
         if appointment.status == "cancelled":
             raise HTTPException(status_code=400, detail="Appointment is already cancelled.")
         if appointment.status == "completed":
             raise HTTPException(status_code=400, detail="Completed appointments cannot be cancelled.")
 
-        scheduled_dt = _parse_slot_datetime(appointment.appointment_date, appointment.slot_time)
-        if scheduled_dt - datetime.now() < timedelta(hours=24):
-            raise HTTPException(
-                status_code=400,
-                detail="Appointments can only be cancelled more than 24 hours in advance.",
-            )
+        clinic_tz = ZoneInfo(get_settings().CLINIC_TIMEZONE)
+        scheduled_dt = _parse_slot_datetime(appointment.appointment_date, appointment.slot_time).replace(tzinfo=clinic_tz)
+        now = datetime.now(clinic_tz)  # slot times are clinic-local; the server clock may be UTC
+        if scheduled_dt <= now:
+            raise HTTPException(status_code=400, detail="This appointment time has already passed.")
+        # Within 24 hours the patient can still cancel (no refund), so the slot goes back to other
+        # patients. Blocking it only turned "I can't come" into a no-show and an empty slot.
+        late_cancel = scheduled_dt - now < timedelta(hours=24)
 
         appointment.status = "cancelled"
         slot = (
@@ -142,19 +157,24 @@ def cancel_appointment(
 
         db.commit()
         db.refresh(appointment)
+        background_tasks.add_task(
+            send_appointment_email,
+            build_appointment_email(db, appointment, "cancelled", cancelled_by="patient", late_cancel=late_cancel),
+        )
         return _serialize_appointment(appointment)
     except HTTPException:
         db.rollback()
         raise
     except Exception as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Cancellation failed: {exc}") from exc
+        raise server_error("Cancellation failed.", exc) from exc
 
 
 @router.patch("/{appointment_id}/reschedule", response_model=AppointmentResponse)
 def reschedule_appointment(
     appointment_id: int,
     payload: AppointmentReschedule,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -168,6 +188,7 @@ def reschedule_appointment(
         )
         if not appointment:
             raise HTTPException(status_code=404, detail="Appointment not found.")
+        _lock_appointment(db, appointment.id)
         if appointment.status in ("cancelled", "completed"):
             raise HTTPException(status_code=400, detail="This appointment cannot be rescheduled.")
 
@@ -204,6 +225,9 @@ def reschedule_appointment(
 
         db.commit()
         db.refresh(appointment)
+        background_tasks.add_task(
+            send_appointment_email, build_appointment_email(db, appointment, "rescheduled")
+        )
         return _serialize_appointment(appointment)
     except HTTPException:
         db.rollback()
@@ -213,4 +237,4 @@ def reschedule_appointment(
         raise HTTPException(status_code=409, detail="Selected slot is already taken.")
     except Exception as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Reschedule failed: {exc}") from exc
+        raise server_error("Reschedule failed.", exc) from exc

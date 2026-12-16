@@ -34,6 +34,8 @@ export function ChatProvider({ children }) {
   const { user } = useAuth();
   const [language, setLanguage] = useState("Auto");
   const [sessionId, setSessionId] = useState(null);
+  // Proves this browser owns a guest (logged-out) session; the server returns it with every reply.
+  const [sessionToken, setSessionToken] = useState(null);
   const [messages, setMessages] = useState([createWelcomeMessage("Auto")]);
   const [sending, setSending] = useState(false);
   const [prefilledPrompt, setPrefilledPrompt] = useState("");
@@ -50,6 +52,7 @@ export function ChatProvider({ children }) {
           if (Array.isArray(parsed.messages) && parsed.messages.length > 0) {
             setMessages(parsed.messages);
             setSessionId(parsed.sessionId || null);
+            setSessionToken(parsed.sessionToken || null);
             setLanguage(parsed.language || "Auto");
             setHasEmergency(Boolean(parsed.hasEmergency));
           }
@@ -66,13 +69,13 @@ export function ChatProvider({ children }) {
       try {
         sessionStorage.setItem(
           GUEST_STORAGE_KEY,
-          JSON.stringify({ sessionId, language, messages, hasEmergency })
+          JSON.stringify({ sessionId, sessionToken, language, messages, hasEmergency })
         );
       } catch {
         // Ignore storage quota errors
       }
     }
-  }, [user, sessionId, language, messages, hasEmergency]);
+  }, [user, sessionId, sessionToken, language, messages, hasEmergency]);
 
   const changeLanguage = useCallback((nextLang) => {
     setLanguage(nextLang);
@@ -86,6 +89,7 @@ export function ChatProvider({ children }) {
 
   const startNewChat = useCallback(() => {
     setSessionId(null);
+    setSessionToken(null);
     setHasEmergency(false);
     setMessages([createWelcomeMessage(language)]);
     if (!user) {
@@ -97,6 +101,7 @@ export function ChatProvider({ children }) {
     const res = await api.get(`/api/chat/sessions/${targetSessionId}`);
     const data = res.data;
     setSessionId(data.id);
+    setSessionToken(null);
     setLanguage(data.language || "Auto");
     const mapped = data.messages.map((m) => ({
       ...m,
@@ -126,10 +131,11 @@ export function ChatProvider({ children }) {
           message: trimmed,
           language,
           session_id: sessionId,
-          user_id: user?.id || null,
+          session_token: sessionToken,
         });
         const data = res.data;
         setSessionId(data.session_id);
+        setSessionToken(data.session_token || null);
         if (data.urgency === "high") {
           setHasEmergency(true);
         }
@@ -167,7 +173,7 @@ export function ChatProvider({ children }) {
         setSending(false);
       }
     },
-    [language, sending, sessionId, user]
+    [language, sending, sessionId, sessionToken]
   );
 
   return (

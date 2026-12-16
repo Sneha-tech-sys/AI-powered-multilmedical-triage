@@ -1,10 +1,12 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 import sentry_sdk
 
 from app.config import get_settings
+from app.services.reminder_service import start_reminder_worker, stop_reminder_worker
 from app.routers import admin, appointments, auth, chat, doctor_portal, doctors, payments, reports
 
 Path("uploads").mkdir(parents=True, exist_ok=True)
@@ -18,7 +20,16 @@ if settings.SENTRY_DSN:
         environment=settings.ENVIRONMENT,
     )
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if settings.REMINDERS_ENABLED:
+        start_reminder_worker()
+    yield
+    stop_reminder_worker()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="MediCare AI API",
     description="Hospital Management System & AI Medical Triage Backend",
     version="1.0.0",
@@ -37,11 +48,36 @@ app.add_middleware(
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ],
-    allow_origin_regex=r"https://.*\.vercel\.app",
+    # Never a wildcard like any *.vercel.app: with credentials, any site matching it could act as a logged-in user.
+    allow_origin_regex=settings.CORS_ALLOW_ORIGIN_REGEX or None,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Idempotency-Key"],
 )
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    if not request.url.path.startswith(("/docs", "/redoc")):
+        # JSON API: nothing to render, so forbid all content if a response is ever opened as a page.
+        response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+    if settings.COOKIE_SECURE:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    # Patient data must not sit in shared or browser caches.
+    if request.url.path.startswith("/api/") and request.url.path != "/api/health":
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 app.include_router(auth.router)
 app.include_router(doctors.router)

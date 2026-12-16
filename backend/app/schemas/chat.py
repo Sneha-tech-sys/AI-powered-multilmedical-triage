@@ -9,7 +9,8 @@ class ChatMessageRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     language: str = Field(default="Auto", max_length=40)
     session_id: int | None = None
-    user_id: int | None = None
+    # Required to continue a guest (logged-out) session; returned by the previous reply.
+    session_token: str | None = Field(default=None, max_length=64)
 
 
 class ChatDoctorSuggestion(BaseModel):
@@ -38,6 +39,7 @@ class ChatMessageResponse(BaseModel):
     """Structured triage response returned to the chat client."""
 
     session_id: int
+    session_token: str
     message_id: int
     reply: str
     language: str

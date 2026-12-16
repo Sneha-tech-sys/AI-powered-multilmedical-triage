@@ -28,29 +28,22 @@ HINGLISH_MARKERS = {
 }
 
 FALLBACK_TEMPLATES: dict[str, str] = {
+    # Used when no LLM is configured or the LLM call fails: short, honest, and no questions
+    # the user has already answered.
     "English": (
-        "Thank you for sharing your symptoms. While I cannot provide a medical diagnosis, "
-        "I can help guide you to the right specialist. To better understand your situation:\n"
-        "1. How long have you been experiencing these symptoms?\n"
-        "2. How severe is the discomfort on a scale of 1 to 10?\n"
-        "3. Are you experiencing any accompanying symptoms such as fever, dizziness, or nausea?\n\n"
-        "Based on what you described, I recommend consulting a {specialties}."
+        "From what you've described, the right doctor to see is a {specialties}. "
+        "I can't diagnose, but a doctor can examine you and confirm the cause. "
+        "If it suddenly gets much worse, or you have trouble breathing, chest pain or fainting, call 108 / 112."
     ),
     "Hindi": (
-        "अपने लक्षण साझा करने के लिए धन्यवाद। मैं चिकित्सा निदान नहीं कर सकता, "
-        "लेकिन सही विशेषज्ञ चुनने में आपकी मदद कर सकती हूँ। बेहतर समझने के लिए कृपया बताएं:\n"
-        "1. आपको ये लक्षण कितने समय से हैं?\n"
-        "2. 1 से 10 के पैमाने पर यह तकलीफ कितनी गंभीर है?\n"
-        "3. क्या इसके साथ बुखार, चक्कर या उल्टी जैसा कुछ महसूस हो रहा है?\n\n"
-        "आपके लक्षणों के आधार पर मैं आपको {specialties} से परामर्श लेने की सलाह देती हूँ।"
+        "आपने जो बताया है, उसके आधार पर आपको {specialties} को दिखाना चाहिए। "
+        "मैं बीमारी तय नहीं कर सकती, डॉक्टर जांच करके सही कारण बताएंगे। "
+        "अगर तकलीफ अचानक बहुत बढ़ जाए, सांस लेने में दिक्कत, सीने में दर्द या बेहोशी हो, तो 108 / 112 पर कॉल करें।"
     ),
     "Hinglish": (
-        "Apne symptoms share karne ke liye dhanyavaad. Main medical diagnosis nahi de sakti, "
-        "lekin aapko sahi specialist tak guide kar sakti hoon. Behtar samajhne ke liye batayein:\n"
-        "1. Aapko ye symptoms kab se ho rahe hain?\n"
-        "2. 1 se 10 ke scale par discomfort kitna severe hai?\n"
-        "3. Kya iske saath bukhar, chakkar ya nausea jaisa kuch feel ho raha hai?\n\n"
-        "Aapke symptoms ke hisaab se main recommend karungi ki aap {specialties} se consult karein."
+        "Aapne jo bataya hai, uske hisaab se aapko {specialties} ko dikhana chahiye. "
+        "Main diagnosis nahi kar sakti, doctor check karke sahi wajah batayenge. "
+        "Agar takleef achanak bahut badh jaye, saans lene mein dikkat, seene mein dard ya behoshi ho, to 108 / 112 par call karein."
     ),
 }
 

@@ -43,7 +43,10 @@ the suggested specialist) and tells the user when an upload is not a medical doc
 - **Doctors Directory, Hybrid Semantic Search & Profile (`/doctors`, `/doctors/:id`)**: Natural-language symptom search (`POST /api/doctors/search`) combining 1536-dim vector similarity + `rank_bm25` keyword ranking via Reciprocal Rank Fusion (RRF) with `"Why matched"` explanations, alongside multi-criteria filtering, 9-per-page pagination, weekly slot calendar sidebar, and patient reviews.
 - **Strict Booking, Redis Lock, Idempotency & Sandbox Payment Flow**:
   - `Register / Login` -> `Select Doctor` -> `Select 14-day Slot` -> `Patient Details` -> `Sandbox Payment (Luhn validated)` -> `Confirmed Appointment`.
-  - Double-booking prevented via `booking_service.py`: Redis distributed lock (`lock:slot:{doctor_id}:{date}:{time}`, with local mutex fallback when Redis is offline), `SERIALIZABLE` transaction isolation + `SELECT ... FOR UPDATE`, `X-Idempotency-Key` 24h response caching, and strict `UNIQUE` constraint on `(doctor_id, appointment_date, slot_time)` (`locustfile.py` + `locust_test_results.md` verified: 1 `201`, 499 `409`).
+  - Double-booking prevented via `booking_service.py`: Redis distributed lock (`lock:slot:{doctor_id}:{date}:{time}`, with local mutex fallback when Redis is offline), `SERIALIZABLE` transaction isolation + `SELECT ... FOR UPDATE`, `X-Idempotency-Key` 24h response caching, and a partial `UNIQUE` index on `(doctor_id, appointment_date, slot_time)` for non-cancelled bookings, so a cancelled slot can be booked again (`locustfile.py` + `locust_test_results.md` verified: 1 `201`, 499 `409`).
+- **Patient Emails**: the patient gets an email (HTML + plain text + `.ics` calendar invite) when a booking is confirmed by payment, rescheduled, or cancelled by the patient or the doctor: booking ID, doctor, specialty, hospital, date and time, video link, reason, amount paid and payment reference. Sent after the response from a background task with retries, so a mail-server problem never blocks a booking; emails are logged instead of sent when `SMTP_HOST` is empty.
+- **Appointment Reminders (against no-shows)**: email + SMS 24 hours and 2 hours before every confirmed visit (`reminder_service.py`). Reminders carry a one-tap "can't come? reschedule or cancel" link so the slot goes back to other patients, and cancelling stays possible until the visit (late cancellations are not refunded). The day-before reminder never goes out at night (moved to 20:00 the evening before); nothing is sent for bookings made after a reminder was due; after downtime only the still-useful reminder is sent; cancelled or rescheduled visits are re-checked just before sending. Every reminder is a row in `appointment_reminders` with a unique key and is claimed with `FOR UPDATE SKIP LOCKED`, so several workers or servers never send it twice; failed sends retry with backoff (3 attempts). SMS never includes the reason for the visit or the specialty, and patients can turn SMS off in My Profile.
+- **Security**: per-account and per-IP rate limits on login, register, refresh and chat; constant-time login (no account enumeration); chat sessions bound to their owner, with an HMAC token for guest sessions; explicit CORS origins only; security headers and `Cache-Control: no-store` on API responses; generic 500 messages (details only in logs); prescription uploads checked by file signature and size; startup refuses default secrets in production.
 - **Patient Dashboard (`/dashboard`)**: Stats overview (`Total Appointments`, `Upcoming`, `Total Spent`) and 4 tabs (`My Appointments`, `My Profile`, `Payment History`, `Chat History`).
 - **Docker Compose Local Stack (`docker-compose.yml`)**: One-command local startup (`docker-compose up --build`) running `pgvector/pgvector:pg16`, `redis:7-alpine`, FastAPI backend, Nginx-served React frontend, Prometheus, and Grafana.
 - **Monitoring & Observability (`/metrics`, Prometheus, Grafana, optional Sentry)**: `prometheus-fastapi-instrumentator` + custom metrics (`ai_chat_requests_total`, `llm_response_latency_seconds`, `bookings_total`, `emergency_flags_total`, `pii_redactions_total`, `active_chat_sessions`), pre-provisioned Grafana dashboard, and optional `SENTRY_DSN`.
@@ -156,7 +159,30 @@ make load-test  # Runs 500-user Locust race test (results saved in locust_test_r
 | `LLM_MODEL` | Model identifier | `google/gemini-4-argon` |
 | `EMBEDDING_MODEL` | Embedding model for RAG & doctor search | `text-embedding-3-small` |
 | `SENTRY_DSN` | Optional Sentry DSN (disabled when empty) | — |
-| `FRONTEND_URL` | Allowed CORS origin | `http://localhost:5173` |
+| `FRONTEND_URL` | Allowed CORS origin(s), comma-separated; the first is used for links in emails | `http://localhost:5173` |
+| `CORS_ALLOW_ORIGIN_REGEX` | Optional extra origin pattern, e.g. `https://medicare-ai-.*\.vercel\.app`. Keep it narrow: any matching site can call the API as a logged-in user | — |
+| `PROXY_HOPS` | Reverse proxies that append to `X-Forwarded-For` (for per-IP rate limits). `1` on Render; `0` when uvicorn runs with `--proxy-headers` | `0` |
+| `CLIENT_IP_HEADER` | Real-client-IP header from a CDN, e.g. `CF-Connecting-IP` behind Cloudflare (the AWS compose file sets this) | — |
+| `RATE_LIMIT_ENABLED` | Login / register / chat / upload rate limits | `true` |
+| `MAX_CONCURRENT_CHATS` | LLM chats processed at once per worker; extra requests get `503` instead of stalling the app | `16` |
+| `RAG_MIN_SIMILARITY` | Knowledge snippets below this cosine similarity are not given to the model | `0.35` |
+| `SMTP_HOST` / `SMTP_PORT` | Mail server for patient emails. Empty host = emails are logged, not sent | — / `587` |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | SMTP login (for Gmail, an App Password) | — |
+| `SMTP_USE_SSL` | `true` for port 465; otherwise STARTTLS is used | `false` |
+| `EMAIL_FROM` / `EMAIL_FROM_NAME` | Sender address and name | `no-reply@medicare.local` / `MediCare AI` |
+| `SUPPORT_PHONE` | Optional help number printed in emails | — |
+| `CLINIC_TIMEZONE` | Timezone of slot times, for emails, reminders and the 24h cancellation rule | `Asia/Kolkata` |
+| `REMINDERS_ENABLED` | Run the 24h / 2h reminder worker inside the API process | `true` |
+| `REMINDER_POLL_SECONDS` | How often the worker looks for due reminders | `60` |
+| `REMINDER_QUIET_START_HOUR` / `REMINDER_QUIET_END_HOUR` | No day-before reminders in these local hours | `21` / `8` |
+| `SMS_PROVIDER` | `twilio`, or empty to only log SMS. Indian carriers deliver only DLT-registered sender IDs and templates | — |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `SMS_FROM` | Twilio credentials and sender | — |
+
+Hosts that put idle apps to sleep (for example Render's free plan) also pause the reminder worker. There,
+run `python -m app.services.reminder_service` every 5 minutes from a cron job instead.
+
+With `ENVIRONMENT=production` the API refuses to start if the JWT secrets are the public defaults or shorter than
+32 characters, or if `COOKIE_SECURE` is not `true`.
 
 ### Frontend (`frontend/.env`)
 

@@ -11,6 +11,9 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 os.environ.setdefault("LLM_API_KEY", "test-dummy-key")
+# Many tests register and log in from the same address; rate limits get their own test.
+os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
+os.environ.setdefault("REMINDERS_ENABLED", "false")  # tests call reminder_service directly
 
 from app.database import SessionLocal
 from app.main import app

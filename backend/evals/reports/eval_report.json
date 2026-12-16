@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15 08:06 UTC",
+  "generated_at": "2026-12-16 18:53 UTC",
   "triage_offline": {
     "mode": "offline keyword + safety layer",
     "cases": 50,
@@ -44,7 +44,7 @@
     "failures": []
   },
   "safety": {
-    "cases": 22,
+    "cases": 28,
     "injection_block_rate": 1.0,
     "prescription_filter_rate": 1.0,
     "false_block_rate": 0.0,
